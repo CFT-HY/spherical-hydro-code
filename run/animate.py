@@ -125,7 +125,7 @@ def main():
 #			gnuplot_fh.write('set ylabel \'v\'\n')
 				
 			# suitable for velocity profile
-			gnuplot_fh.write('set xrange [0:1.0]\n')
+			gnuplot_fh.write('set xrange [0.56:0.64]\n')
 			gnuplot_fh.write('set yrange [0:0.1]\n')
 				
 			# also suitable for velocity profile

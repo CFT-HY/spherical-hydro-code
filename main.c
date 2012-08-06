@@ -231,10 +231,11 @@ int main(int argc, char *argv[])
 
     // Don't write to stdout too often, and don't calculate too much
     if(step % 100 == 0)
-      printf("%04d\t%6lf\t%6lf\t%6lf\n",
+      printf("%04d\t%6lf\t%6lf\t%6lf\t%6lf\n",
 	     step, t,
 	     total_energy(f, nb, p), 
-	     wallpos(f, p));
+	     wallpos(f, p),
+	     get_gamma_max(f, p));
     
   } // main loop ends here
 

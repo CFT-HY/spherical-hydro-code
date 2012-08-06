@@ -102,6 +102,7 @@ void create_gaussian_bubble(hydro_fields f, hydro_params p);
 
 double wallpos(hydro_fields f, hydro_params p);
 
+double get_gamma_max(hydro_fields f, hydro_params p);
 
 // parameters.c
 

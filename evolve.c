@@ -44,23 +44,24 @@ void evolve_field(hydro_fields f, int **nb, hydro_params p) {
     s = -0.5*p.dt*p.C*f.gb[x];
 
     // Evolve momentum, badly
-    /* pi[x] = ( (1+s)*pi[x]
-	      + dt*( (xe[x]*xe[x]*(phi[nb[x][0]] - phi[x])
-		      - xe[nb[x][1]]*xe[nb[x][1]]
-		      *(phi[x] - phi[nb[x][1]]))
-		     /(xc[x]*xc[x]*dx*dx) 
-		     - Vdold[x] - 0.5*C*gb[x]
-		     *(v[nb[x][1]]*(phi[x]-phi[nb[x][1]])
-		       + v[x]*(phi[nb[x][0]] - phi[x]))/dx
+     f.pi[x] = ( (1+s)*f.pi[x]
+	      + p.dt*( (f.xe[x]*f.xe[x]*(f.phi[nb[x][0]] - f.phi[x])
+		      - f.xe[nb[x][1]]*f.xe[nb[x][1]]
+		      *(f.phi[x] - f.phi[nb[x][1]]))
+		     /(f.xc[x]*f.xc[x]*p.dx*p.dx) 
+		     - Vdold[x] - 0.5*p.C*f.gb[x]
+		     *(f.v[nb[x][1]]*(f.phi[x]-f.phi[nb[x][1]])
+		       + f.v[x]*(f.phi[nb[x][0]] - f.phi[x]))/p.dx
 		     ))/(1-s);
-    */    
+ 
 
-
+     /*
     // first order term 
     f.pi[x] = (1+s)*f.pi[x]/(1-s);
 
     // gradient term
-    f.pi[x] = f.pi[x] - 0.5*p.dt*p.C*f.gb[x]*(f.v[nb[x][1]]*(f.phi[x]-f.phi[nb[x][1]]) + f.v[x]*(f.phi[nb[x][0]] - f.phi[x]))/p.dx;
+    f.pi[x] = f.pi[x] - 0.5*p.dt*p.C*f.gb[x]*(f.v[nb[x][1]]*(f.phi[x]-f.phi[nb[x][1]]) 
+					      + f.v[x]*(f.phi[nb[x][0]] - f.phi[x]))/p.dx;
 
     // splitting like this *seems* to conserve energy better than the original scheme above
 
@@ -71,7 +72,7 @@ void evolve_field(hydro_fields f, int **nb, hydro_params p) {
 							   - f.phi[nb[x][1]]))
 			 /(f.xc[x]*f.xc[x]*p.dx*p.dx)
 			- Vdold[x]);
-	    
+     */	    
 
     // pifull is (1.5*pi - 0.5*piold), not sure why
     f.pifull[x] = piold + 1.5*(f.pi[x] - piold);
