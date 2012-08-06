@@ -60,7 +60,7 @@ void evolve_field(hydro_fields f, int **nb, hydro_params p) {
     f.pi[x] = (1+s)*f.pi[x]/(1-s);
 
     // gradient term
-    f.pi[x] = f.pi[x] - 0.5*p.C*f.gb[x]*(f.v[nb[x][1]]*(f.phi[x]-f.phi[nb[x][1]]) + f.v[x]*(f.phi[nb[x][0]] - f.phi[x]))/p.dx;
+    f.pi[x] = f.pi[x] - 0.5*p.dt*p.C*f.gb[x]*(f.v[nb[x][1]]*(f.phi[x]-f.phi[nb[x][1]]) + f.v[x]*(f.phi[nb[x][0]] - f.phi[x]))/p.dx;
 
     // splitting like this *seems* to conserve energy better than the original scheme above
 
