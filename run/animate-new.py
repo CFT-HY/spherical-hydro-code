@@ -168,7 +168,7 @@ def main():
 			# suitable for velocity profile
 
 			if similarity:
-				gnuplot_fh.write('set xlabel \'x/t\'\n')
+				gnuplot_fh.write('set xlabel \'r/t\'\n')
 				gnuplot_fh.write('set xrange [0.5:0.7]\n')
 				gnuplot_fh.write('set yrange [-0.01:0.1]\n')
 			else:
@@ -232,8 +232,8 @@ def main():
 
 		if animation:
 			sys.stderr.write('Making a movie...\n')
-			os.system(('ffmpeg -r 20 -b 1000 -i /tmp/movietmp-%d/animate.%%05d.png '
-				   + 'movie-%d.mpeg\n') %
+			os.system(('ffmpeg -r 25  -i /tmp/movietmp-%d/animate.%%05d.png '
+				   + 'movie-%d.mp4\n') %
 				  (os.getpid(), os.getpid()))
 
 #			os.system(('mencoder \"mf:///tmp/movietmp-%d/animate*png\" -mf ' +
@@ -251,8 +251,8 @@ def main():
 		try:
 			os.remove('/tmp/animate.%d.temp1' % os.getpid())
 			os.remove('/tmp/animate.%d.temp2' % os.getpid())
-			os.remove('/tmp/animate.%d.temp3' % os.getpid())
-			os.remove('/tmp/animate.%d.temp4' % os.getpid())
+#			os.remove('/tmp/animate.%d.temp3' % os.getpid())
+#			os.remove('/tmp/animate.%d.temp4' % os.getpid())
 			os.remove('/tmp/animate.%d.png' % os.getpid())
 
 			sys.stderr.write('Successfully removed temp files\n')

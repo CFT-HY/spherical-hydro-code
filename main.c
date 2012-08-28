@@ -206,10 +206,12 @@ int main(int argc, char *argv[])
 
     // Write time step, x coords and velocity field
     // in principle don't need to do it every time step
+	if(step % 10 == 0) {
     fwrite(&t, sizeof(double), 1, phi_fh);
     fwrite(f.xc, sizeof(double), p.N, phi_fh);
     fwrite(f.v, sizeof(double), p.N, phi_fh);
     fwrite(f.phi, sizeof(double), p.N, phi_fh);
+}
 
     // Do field step
     evolve_field(f, nb, p);
