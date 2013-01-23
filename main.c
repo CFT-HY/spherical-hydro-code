@@ -129,6 +129,7 @@ int main(int argc, char *argv[])
   hydro_params p = get_parameters();
 
   // Calculate terms in potential
+  /*
   p.alpha = 1.0/sqrt(2.0*p.sigma*
 			      pow(p.lcorr, 5.0)/3.0);
 
@@ -137,6 +138,7 @@ int main(int argc, char *argv[])
     / (6.0*p.sigma*p.lcorr);
 
   p.lambda = 1.0/(3.0*p.sigma*pow(p.lcorr,3.0));
+  */
 
   // What did we find?
   fprintf(stderr,
@@ -145,16 +147,17 @@ int main(int argc, char *argv[])
 	  p.alpha, p.gamma, p.lambda);
 
   // Make these user-modifiable eventually
-  p.Tconst = 0.86;
+  //  p.Tconst = 0.86;
   p.xxwall = -.5;
 
   // gdeg = 34.25
   p.a = 34.25*M_PI*M_PI/90.0;
 
   // Ugly but it's a straight conversion of the fortran
+  /*
   p.T0 = sqrt(1.0-2.0*p.alpha*p.alpha
 		       /9.0/p.gamma/p.lambda);
-
+  */
 
   // time iterate
   int step;
@@ -206,7 +209,7 @@ int main(int argc, char *argv[])
 
     // Write time step, x coords and velocity field
     // in principle don't need to do it every time step
-	if(step % 10 == 0) {
+	if(step % 100 == 0) {
     fwrite(&t, sizeof(double), 1, phi_fh);
     fwrite(f.xc, sizeof(double), p.N, phi_fh);
     fwrite(f.v, sizeof(double), p.N, phi_fh);
@@ -233,11 +236,12 @@ int main(int argc, char *argv[])
 
     // Don't write to stdout too often, and don't calculate too much
     if(step % 100 == 0)
-      printf("%04d\t%6lf\t%6lf\t%6lf\t%6lf\n",
+      printf("%04d\t%6lf\t%6lf\t%6lf\t%6lf\t%6lf\n",
 	     step, t,
 	     total_energy(f, nb, p), 
 	     wallpos(f, p),
-	     get_gamma_max(f, p));
+	     get_gamma_max(f, p),
+	     wallpos(f, p)/t);
     
   } // main loop ends here
 

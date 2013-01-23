@@ -16,13 +16,14 @@ typedef struct {
   double Cav;
   double C;
 
+  /*
   double Lheat;
   double sigma;
   double lcorr;
+  */
 
   // The following parameters are calculated
   double xxwall;
-  double Tconst;
 
   double alpha;
   double lambda;
@@ -31,6 +32,7 @@ typedef struct {
   double a;
 
   double T0;
+  double Tconst;
 } hydro_params;
 
 typedef struct {

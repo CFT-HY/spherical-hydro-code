@@ -39,9 +39,12 @@ hydro_params get_parameters()
   int set_Cav = 0;
   int set_C = 0;
 
-  int set_Lheat = 0;
-  int set_sigma = 0;
-  int set_lcorr = 0;
+  int set_alpha = 0;
+  int set_gamma = 0;
+  int set_lambda = 0;
+
+  int set_T0 = 0;
+  int set_Tconst = 0;
 
 
   char key[100];
@@ -116,17 +119,25 @@ hydro_params get_parameters()
       parameters.C = strtod(value,NULL);
       set_C = 1;
     }
-    else if(!strcasecmp(key,"Lheat")) {
-      parameters.Lheat = strtod(value,NULL);
-      set_Lheat = 1;
+    else if(!strcasecmp(key,"alpha")) {
+      parameters.alpha = strtod(value,NULL);
+      set_alpha = 1;
     }
-    else if(!strcasecmp(key,"sigma")) {
-      parameters.sigma = strtod(value,NULL);
-      set_sigma = 1;
+    else if(!strcasecmp(key,"gamma")) {
+      parameters.gamma = strtod(value,NULL);
+      set_gamma = 1;
     }
-    else if(!strcasecmp(key,"lcorr")) {
-      parameters.lcorr = strtod(value,NULL);
-      set_lcorr = 1;
+    else if(!strcasecmp(key,"lambda")) {
+      parameters.lambda = strtod(value,NULL);
+      set_lambda = 1;
+    }
+    else if(!strcasecmp(key,"T0")) {
+      parameters.T0 = strtod(value,NULL);
+      set_T0 = 1;
+    }
+    else if(!strcasecmp(key,"Tconst")) {
+      parameters.Tconst = strtod(value,NULL);
+      set_Tconst = 1;
     }
 
   }
@@ -150,14 +161,20 @@ hydro_params get_parameters()
   } else if(!set_C) {
     fprintf(stderr, "Did not set parameter \'C\'\n");
     exit(100);
-  } else if(!set_Lheat) {
-    fprintf(stderr, "Did not set parameter \'Lheat\'\n");
+  } else if(!set_alpha) {
+    fprintf(stderr, "Did not set parameter \'alpha\'\n");
     exit(100);
-  } else if(!set_sigma) {
-    fprintf(stderr, "Did not set parameter \'sigma\'\n");
+  } else if(!set_gamma) {
+    fprintf(stderr, "Did not set parameter \'gamma\'\n");
     exit(100);
-  } else if(!set_lcorr) {
-    fprintf(stderr, "Did not set parameter \'lcorr\'\n");
+  } else if(!set_lambda) {
+    fprintf(stderr, "Did not set parameter \'lambda\'\n");
+    exit(100);
+  } else if(!set_T0) {
+    fprintf(stderr, "Did not set parameter \'T0\'\n");
+    exit(100);
+  } else if(!set_Tconst) {
+    fprintf(stderr, "Did not set parameter \'Tconst\'\n");
     exit(100);
   }
 
@@ -165,10 +182,12 @@ hydro_params get_parameters()
   fprintf(stderr,"-- Read parameters from stdin:\n" \
 	  "-- dx %g, dt %g, N %d, steps %d\n" \
 	  "-- Cav %g, C %g,\n" \
-	  "-- Lheat %g, sigma %g, lcorr %g\n",
+	  "-- alpha %g, gamma %g, lambda %g\n" \
+	  "-- T0 %g, Tconst %g\n", \
 	  parameters.dx, parameters.dt, parameters.N, parameters.steps, \
 	  parameters.Cav, parameters.C, \
-	  parameters.Lheat, parameters.sigma, parameters.lcorr);
+	  parameters.alpha, parameters.gamma, parameters.lambda,
+	  parameters.T0, parameters.Tconst);
 
 
   return parameters;
