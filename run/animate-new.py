@@ -169,7 +169,7 @@ def main():
 
 			if similarity:
 				gnuplot_fh.write('set xlabel \'r/t\'\n')
-				gnuplot_fh.write('set xrange [0.5:0.7]\n')
+				gnuplot_fh.write('set xrange [0.35:0.7]\n')
 				gnuplot_fh.write('set yrange [-0.01:0.1]\n')
 			else:
 				gnuplot_fh.write('set xlabel \'x\'\n')
