@@ -1,0 +1,29 @@
+# Example input file
+# -- reproduces hep-ph/9512202 results for eta=1.0
+# -- runs in 4 minutes on my machine (DJW)
+
+# How long the simulation takes
+N	18000
+steps	50000
+
+# How big the simulation is
+dx	0.25
+dt	0.125
+   
+# Viscosity terms
+Cav	0.0
+C	0.1
+
+# Potential parameters
+# Lheat	0.1
+# sigma	0.1
+# lcorr	6.0
+
+alpha 0.0439205230579
+gamma 0.05555555555555555
+lambda 0.015432098765432098
+
+T0 0.70710678118654757
+Tconst 0.86
+
+# ... then try "./animate.py field.dat 20"
