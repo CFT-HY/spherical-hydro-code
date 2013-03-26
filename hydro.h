@@ -73,6 +73,8 @@ void Vdpot(hydro_params p, double *T, double *phi, double *Vprecalc);
 // energy.c
 
 double total_energy(hydro_fields f, int **nb, hydro_params p);
+double gradient_energy(hydro_fields f, int **nb, hydro_params p);
+double kinetic_energy(hydro_fields f, int **nb, hydro_params p);
 
 void dump_energy(hydro_fields f, int **nb, hydro_params p);
 

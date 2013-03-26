@@ -238,12 +238,14 @@ int main(int argc, char *argv[])
 
     // Don't write to stdout too often, and don't calculate too much
     if(step % 100 == 0)
-      fprintf(stderr,"%04d\t%6lf\t%6lf\t%6lf\t%6lf\t%6lf\n",
-	     step, t,
-	     total_energy(f, nb, p), 
-	     wallpos(f, p),
-	     get_gamma_max(f, p),
-	     wallpos(f, p)/t);
+      fprintf(stderr,"%04d\t%6lf\t%6lf\t%6lf\t%6lf\t%6lf\t%6g\t%6g\n",
+	      step, t,
+	      total_energy(f, nb, p), 
+	      wallpos(f, p),
+	      get_gamma_max(f, p),
+	      wallpos(f, p)/t,
+	      gradient_energy(f,nb,p),
+	      kinetic_energy(f,nb,p));
     
   } // main loop ends here
 
