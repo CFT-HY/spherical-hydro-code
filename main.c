@@ -195,28 +195,27 @@ int main(int argc, char *argv[])
   // printf("Step\ttime\tenergy\twallps\n");
 
   // Output of some field at every time step
-  //  FILE *phi_fh = fopen("field.dat","w");
+  FILE *phi_fh = fopen("field.dat","w");
 
   // Step back for leapfrog initial conds
   evolve_backstep(f, nb, p);
 
 
   // Record how many lattice sites in output file, to keep self contained
-  //  fwrite(&p.N, sizeof(int), 1, phi_fh);
+  fwrite(&p.N, sizeof(int), 1, phi_fh);
 
 
   for(step = 0; step < p.steps; step++) {
 
     // Write time step, x coords and velocity field
     // in principle don't need to do it every time step
-    /*
-	if(step % 100 == 0) {
-    fwrite(&t, sizeof(double), 1, phi_fh);
-    fwrite(f.xc, sizeof(double), p.N, phi_fh);
-    fwrite(f.v, sizeof(double), p.N, phi_fh);
-    fwrite(f.phi, sizeof(double), p.N, phi_fh);
+    if(step % 100 == 0) {
+      fwrite(&t, sizeof(double), 1, phi_fh);
+      fwrite(f.xc, sizeof(double), p.N, phi_fh);
+      fwrite(f.v, sizeof(double), p.N, phi_fh);
+      fwrite(f.phi, sizeof(double), p.N, phi_fh);
     }
-    */
+    
 
     // Do field step
     evolve_field(f, nb, p);
@@ -249,7 +248,7 @@ int main(int argc, char *argv[])
     
   } // main loop ends here
 
-  //  fclose(phi_fh);
+  fclose(phi_fh);
 
 
   dump_energy(f, nb, p);
