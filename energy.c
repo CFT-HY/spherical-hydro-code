@@ -171,8 +171,10 @@ void dump_energy(hydro_fields f, int **nb, hydro_params p) {
     grdphi = 0.125*((f.phi[nb[x][0]] - f.phi[nb[x][1]])/p.dx)
       *((f.phi[nb[x][0]] - f.phi[nb[x][1]])/p.dx)*vol;
 
-    printf("%lf %lf %lf %lf %lf %lf\n", f.xe[x], restE, kinE, kinphi, grdphi, f.phi[x]);
+    //    printf("%lf %lf %lf %lf %lf %lf\n", f.xe[x], restE, kinE, kinphi, grdphi, f.phi[x]);
 
+    printf("%lf %lf %lf %lf %lf %lf %lf %lf %lf\n", f.xe[x], f.E[x], f.Z[x], f.v[x],
+	   f.phi[x], f.phiold[x], f.pi[x], f.T[x], f.p[x]);
   }
 
 
