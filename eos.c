@@ -18,14 +18,14 @@ void find_Ta(hydro_fields f, hydro_params p) {
      * they then spread out from here.
      */
     Tfix = 0.25*p.gamma*p.gamma*f.phi[x]*f.phi[x]*f.phi[x]*f.phi[x]
-      - 12.0*p.a*(0.25*p.lambda*f.phi[x]*f.phi[x]*f.phi[x]*f.phi[x]
+      - 12.0*p.gdeg*(0.25*p.lambda*f.phi[x]*f.phi[x]*f.phi[x]*f.phi[x]
 		- 0.5*p.gamma*p.T0*p.T0*f.phi[x]*f.phi[x]
 		- f.E[x]/f.gb[x]);
 
     //    if(Tfix < 0)
     //      Tfix = 0.0;
 
-    f.T[x] = sqrt(1.0/6.0/p.a * (0.5*p.gamma*f.phi[x]*f.phi[x] + sqrt(Tfix)));
+    f.T[x] = sqrt(1.0/6.0/p.gdeg * (0.5*p.gamma*f.phi[x]*f.phi[x] + sqrt(Tfix)));
   }
 }
 
@@ -49,12 +49,12 @@ void eq_of_state(hydro_fields f, hydro_params p) {
   Vpot(p, f.T, f.phi, Vnew);
 
   for(x = 0; x < p.N; x++) {
-    if(f.E[x] < tolE*f.gb[x]*3.0*p.a*f.T[x]*f.T[x]*f.T[x]*f.T[x]) {
+    if(f.E[x] < tolE*f.gb[x]*3.0*p.gdeg*f.T[x]*f.T[x]*f.T[x]*f.T[x]) {
       fprintf(stderr,"E getting dangerously small due to -ve V cont.\n");
       exit(100);
     }
 
-    f.p[x] = p.a*f.T[x]*f.T[x]*f.T[x]*f.T[x] - Vnew[x];
+    f.p[x] = p.gdeg*f.T[x]*f.T[x]*f.T[x]*f.T[x] - Vnew[x];
     f.kappa[x] = 1.0 + f.gb[x]*f.p[x]/f.E[x];
   }
   

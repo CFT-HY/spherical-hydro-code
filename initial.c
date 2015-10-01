@@ -37,7 +37,7 @@ void create_1D_bubble(hydro_fields f, hydro_params p) {
     f.pifull[x] = 0.0;
     f.T[x] = p.Tconst;
 
-    f.E[x] = 3.0*p.a*f.T[x]*f.T[x]*f.T[x]*f.T[x]
+    f.E[x] = 3.0*p.gdeg*f.T[x]*f.T[x]*f.T[x]*f.T[x]
       + Vf(p, f.T[x], f.phi[x])
       - f.T[x]*VTf(p, f.T[x], f.phi[x]);
 
@@ -119,7 +119,7 @@ void create_gaussian_bubble(hydro_fields f, hydro_params p) {
 
     f.T[x] = p.Tconst;
 
-    f.E[x] = 3.0*p.a*f.T[x]*f.T[x]*f.T[x]*f.T[x]
+    f.E[x] = 3.0*p.gdeg*f.T[x]*f.T[x]*f.T[x]*f.T[x]
       + Vf(p, f.T[x], f.phi[x])
       - f.T[x]*VTf(p, f.T[x], f.phi[x]);
 

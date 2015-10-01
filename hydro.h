@@ -31,7 +31,7 @@ typedef struct {
 
   double gstar;
 
-  double a;
+  double gdeg;
 
   double T0;
   double Tconst;

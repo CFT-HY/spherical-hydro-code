@@ -152,7 +152,7 @@ int main(int argc, char *argv[])
 
   // gstar = 34.25
   // p.gstar = 34.25;
-  p.a = p.gstar*M_PI*M_PI/90.0;
+  p.gdeg = p.gstar*M_PI*M_PI/90.0;
 
   // Ugly but it's a straight conversion of the fortran
   /*
