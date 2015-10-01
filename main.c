@@ -150,9 +150,9 @@ int main(int argc, char *argv[])
   //  p.Tconst = 0.86;
   p.xxwall = -.5;
 
-  // gdeg = 34.25
-  // p.gdeg = 34.25;
-  p.a = p.gdeg*M_PI*M_PI/90.0;
+  // gstar = 34.25
+  // p.gstar = 34.25;
+  p.a = p.gstar*M_PI*M_PI/90.0;
 
   // Ugly but it's a straight conversion of the fortran
   /*

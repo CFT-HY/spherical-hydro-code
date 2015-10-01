@@ -43,7 +43,7 @@ hydro_params get_parameters()
   int set_gamma = 0;
   int set_lambda = 0;
 
-  int set_gdeg = 0;
+  int set_gstar = 0;
 
   int set_T0 = 0;
   int set_Tconst = 0;
@@ -133,9 +133,9 @@ hydro_params get_parameters()
       parameters.lambda = strtod(value,NULL);
       set_lambda = 1;
     }
-    else if(!strcasecmp(key,"gdeg")) {
-      parameters.gdeg = strtod(value,NULL);
-      set_gdeg = 1;
+    else if(!strcasecmp(key,"gstar")) {
+      parameters.gstar = strtod(value,NULL);
+      set_gstar = 1;
     }
     else if(!strcasecmp(key,"T0")) {
       parameters.T0 = strtod(value,NULL);
@@ -176,8 +176,8 @@ hydro_params get_parameters()
   } else if(!set_lambda) {
     fprintf(stderr, "Did not set parameter \'lambda\'\n");
     exit(100);
-  } else if(!set_gdeg) {
-    fprintf(stderr, "Did not set parameter \'gdeg\'\n");
+  } else if(!set_gstar) {
+    fprintf(stderr, "Did not set parameter \'gstar\'\n");
     exit(100);
   } else if(!set_T0) {
     fprintf(stderr, "Did not set parameter \'T0\'\n");

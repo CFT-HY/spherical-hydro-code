@@ -29,7 +29,7 @@ typedef struct {
   double lambda;
   double gamma;
 
-  double gdeg;
+  double gstar;
 
   double a;
 
