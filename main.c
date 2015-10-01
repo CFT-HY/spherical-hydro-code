@@ -151,7 +151,8 @@ int main(int argc, char *argv[])
   p.xxwall = -.5;
 
   // gdeg = 34.25
-  p.a = 34.25*M_PI*M_PI/90.0;
+  // p.gdeg = 34.25;
+  p.a = p.gdeg*M_PI*M_PI/90.0;
 
   // Ugly but it's a straight conversion of the fortran
   /*

@@ -29,6 +29,8 @@ typedef struct {
   double lambda;
   double gamma;
 
+  double gdeg;
+
   double a;
 
   double T0;
