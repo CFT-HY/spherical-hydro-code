@@ -17,4 +17,7 @@ hydro: $(OBJECTS)
 	$(CC) $(CFLAGS) $(OBJECTS) $(LIBS) -o $(BINARY)
 
 clean:
-	rm -f $(FILES) *\~ *\#
+	rm -f $(FILES)
+
+veryclean: clean
+	rm -f *\~ *\#
