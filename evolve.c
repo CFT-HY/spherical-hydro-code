@@ -41,27 +41,50 @@ void evolve_field(hydro_fields f, int **nb, hydro_params p) {
     piold = f.pi[x];
 
     // first-order viscosity term
+#ifdef NEWDAMP
+    s = -0.5*p.dt*(p.C*f.phi[x]*f.phi[x]/f.T[x])*f.gb[x];
+#else
     s = -0.5*p.dt*p.C*f.gb[x];
+#endif
 
+
+#ifdef NEWDAMP
     // Evolve momentum, badly
      f.pi[x] = ( (1+s)*f.pi[x]
 	      + p.dt*( (f.xe[x]*f.xe[x]*(f.phi[nb[x][0]] - f.phi[x])
 		      - f.xe[nb[x][1]]*f.xe[nb[x][1]]
 		      *(f.phi[x] - f.phi[nb[x][1]]))
 		     /(f.xc[x]*f.xc[x]*p.dx*p.dx) 
-		     - Vdold[x] - 0.5*p.C*f.gb[x]
+		       - Vdold[x] - 0.5*(p.C*f.phi[x]*f.phi[x]/f.T[x])*f.gb[x]
 		     *(f.v[nb[x][1]]*(f.phi[x]-f.phi[nb[x][1]])
 		       + f.v[x]*(f.phi[nb[x][0]] - f.phi[x]))/p.dx
 		     ))/(1-s);
- 
+#else
+    // Evolve momentum, badly
+     f.pi[x] = ( (1+s)*f.pi[x]
+	      + p.dt*( (f.xe[x]*f.xe[x]*(f.phi[nb[x][0]] - f.phi[x])
+		      - f.xe[nb[x][1]]*f.xe[nb[x][1]]
+		      *(f.phi[x] - f.phi[nb[x][1]]))
+		     /(f.xc[x]*f.xc[x]*p.dx*p.dx) 
+		       - Vdold[x] - 0.5*p.C*f.gb[x]
+		     *(f.v[nb[x][1]]*(f.phi[x]-f.phi[nb[x][1]])
+		       + f.v[x]*(f.phi[nb[x][0]] - f.phi[x]))/p.dx
+		     ))/(1-s);
+#endif
 
      /*
     // first order term 
     f.pi[x] = (1+s)*f.pi[x]/(1-s);
 
+#ifdef NEWDAMP
+    // gradient term
+    f.pi[x] = f.pi[x] - 0.5*p.dt*(p.C*f.phi[x]*f.phi[x]/f.T[x])*f.gb[x]*(f.v[nb[x][1]]*(f.phi[x]-f.phi[nb[x][1]]) 
+					      + f.v[x]*(f.phi[nb[x][0]] - f.phi[x]))/p.dx;
+#else
     // gradient term
     f.pi[x] = f.pi[x] - 0.5*p.dt*p.C*f.gb[x]*(f.v[nb[x][1]]*(f.phi[x]-f.phi[nb[x][1]]) 
 					      + f.v[x]*(f.phi[nb[x][0]] - f.phi[x]))/p.dx;
+#endif
 
     // splitting like this *seems* to conserve energy better than the original scheme above
 
@@ -112,7 +135,8 @@ void evolve_hydro(hydro_fields f, int **nb, hydro_params p) {
   
   double *phiav = (double *)malloc(p.N*sizeof(double));
   double *dxphi = (double *)malloc(p.N*sizeof(double));
-  
+  double *phimid = (double *)malloc(p.N*sizeof(double));  
+
   double *gbv = (double *)malloc(p.N*sizeof(double));
 
   double *Q = (double *)malloc(p.N*sizeof(double));
@@ -127,6 +151,8 @@ void evolve_hydro(hydro_fields f, int **nb, hydro_params p) {
     dxphi[x] = 0.5*(f.phiold[nb[x][0]] + f.phi[nb[x][0]] 
 		    - f.phiold[x] - f.phi[x])/p.dx;
     phiav[x] = 0.5*(f.phiold[x] + f.phi[x]);
+    phimid[x] =  0.25*(f.phiold[nb[x][0]] + f.phi[nb[x][0]]
+			   + f.phiold[x] + f.phi[x]);
   }
 
   // Reflective BC's wrap
@@ -140,6 +166,16 @@ void evolve_hydro(hydro_fields f, int **nb, hydro_params p) {
   for(x = 0; x < p.N; x++) {
 
    
+#ifdef NEWDAMP
+    // evolve Z (eq 10 of 9512202)
+    f.Z[x] = f.Z[x] - p.dt*0.5*((p.C*phimid[x]*phimid[x]/f.T[x])*(f.gb[x] + f.gb[nb[x][0]]) \
+				// eta times boundary centred gamma
+				*(0.5*(f.pi[x] + f.pi[nb[x][0]]) 
+				   + f.v[x]*dxphi[x] )			\
+				// boundary centred pi, v*grad(phi)
+				+(Vdmid[x] + Vdmid[nb[x][0]])) * dxphi[x];
+                                //  SPAT'Y recentred potential times grad(phi)
+#else
     // evolve Z (eq 10 of 9512202)
     f.Z[x] = f.Z[x] - p.dt*0.5*(p.C*(f.gb[x] + f.gb[nb[x][0]]) \
 				// eta times boundary centred gamma
@@ -148,7 +184,7 @@ void evolve_hydro(hydro_fields f, int **nb, hydro_params p) {
 				// boundary centred pi, v*grad(phi)
 				+(Vdmid[x] + Vdmid[nb[x][0]])) * dxphi[x];
                                 //  SPAT'Y recentred potential times grad(phi)
-
+#endif
 
 
     // zone centred gamma times (already zone centred) pi
@@ -158,9 +194,15 @@ void evolve_hydro(hydro_fields f, int **nb, hydro_params p) {
     // in above, could change nb[x][1] to nb[x][0] from fortran
     // for both v and dxphi
 
+#ifdef NEWDAMP
+    // evolve E (eq 9 of 9512202)
+    f.E[x] = f.E[x] + p.dt*((p.C*phiav[x]*phiav[x]/f.T[x])*gpi*gpi + gpi*Vdmid[x]);
+    // first term is coupling to scalar field, second is potential
+#else
     // evolve E (eq 9 of 9512202)
     f.E[x] = f.E[x] + p.dt*(p.C*gpi*gpi + gpi*Vdmid[x]);
     // first term is coupling to scalar field, second is potential
+#endif
 
     dv = f.v[x] - f.v[nb[x][1]];
 
@@ -265,6 +307,7 @@ void evolve_hydro(hydro_fields f, int **nb, hydro_params p) {
   free(gbold);
   free(phiav);
   free(dxphi);
+  free(phimid);
   free(gbv);
   free(Q);
 }

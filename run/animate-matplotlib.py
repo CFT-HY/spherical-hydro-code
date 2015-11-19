@@ -145,22 +145,32 @@ def main():
 			gs = pylab.GridSpec(2,1,height_ratios=[1,2])
 			ax1 = pylab.subplot(gs[0])
 			pylab.title(('t=%.1f $T_\mathrm{c}^{-1}$' % t),fontsize=15)
-			ax1.plot([x/(t+0.000000001) for x in xv],[y/2.0 for y in y2v])
-			ax1.axis([0.2, 0.8, 0, 1.1])
+
+# 4.06 is vev for intermediate
+			ax1.plot([x/(t+0.000000001) for x in xv],[y/2.02 for y in y2v])
+
+			ax1.axis([0, 1, 0, 1.1])
 			ax1.set_ylabel('$\phi/\phi_0$',fontsize=15)
+
 
 			pylab.setp( ax1.get_xticklabels(), visible=False)
 
 			ax2 = pylab.subplot(gs[1], sharex=ax1)
 			ax2.plot([x/(t+0.000000001) for x in xv],y1v)
-			ax2.axis([0.2, 0.8, 0, 0.025])
+			ax2.axis([0, 1, 0, 0.1])
 			ax2.set_ylabel('$V$',fontsize=15)
 			ax2.set_xlabel('$R/t$',fontsize=15)
 
 
 #			pylab.show()
 			fig.savefig('foo.%05d.jpeg' % i)
+			pylab.close()
 
+			ofile = open('data.%05d.dat' % i,'w')
+			for l in range(0,len(xv)):
+				ofile.write('%g %g %g\n' % (xv[l],y1v[l],y2v[l]))
+
+			ofile.close()
 			
 #			ofile1 = open('/tmp/animate.%d.temp1' % os.getpid(),'w')
 #			ofile2 = open('/tmp/animate.%d.temp2' % os.getpid(),'w')
