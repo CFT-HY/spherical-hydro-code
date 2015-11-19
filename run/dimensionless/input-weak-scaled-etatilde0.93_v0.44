@@ -1,6 +1,6 @@
 # How long the simulation takes
 N	5000
-steps	20000
+steps	18000
 
 # How big the simulation is
 dx	0.25
