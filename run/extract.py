@@ -22,7 +22,8 @@ def main():
             output: usually \'field.dat\'
               step: interval between records to extract
               phi0: optional, vev for phi (to scale; default 1.0)
-                    (NB: 2.02 for 'weak', 4.06 for 'intermediate')
+                    (NB: 2.02 for 'weak', 4.06 for 'intermediate',
+                     1.78 for 'dimensionless scaled')
               xmin: optional, minimum for scaled x-axis (default 0)
               xmax: optional, maximum for scaled x-axis (default 1)
               vmax: optional, maximum for fluid velocity (default 0.1)

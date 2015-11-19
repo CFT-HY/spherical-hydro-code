@@ -25,7 +25,7 @@
  * naive use of fgets, but this is unlikely to cause trouble
  * with the sort of parameters we are using.
  */
-hydro_params get_parameters()
+hydro_params get_parameters(char *infile)
 {
 
   hydro_params parameters;
@@ -56,10 +56,20 @@ hydro_params get_parameters()
   int ret;
   char *retptr;
 
-  while(!feof(stdin)) {
+  FILE *fp;
+
+  if(access(infile, R_OK) != 0) {
+    fprintf(stderr, "Cannot read parameter file: %s\n", infile);
+    exit(1);
+  }
+
+  fp = fopen(infile,"r");
+
+
+  while(!feof(fp)) {
 
     // gets is dodgy, fgets less so
-    retptr = fgets(total,198,stdin);
+    retptr = fgets(total,198,fp);
 
     // probably EOF
     if(retptr == NULL)
@@ -188,13 +198,14 @@ hydro_params get_parameters()
   }
 
   // Report what we found
-  fprintf(stderr,"-- Read parameters from stdin:\n" \
-	  "-- dx %g, dt %g, N %d, steps %d\n" \
-	  "-- Cav %g, C %g,\n" \
-	  "-- alpha %g, gamma %g, lambda %g\n" \
-	  "-- T0 %g, Tconst %g\n", \
-	  parameters.dx, parameters.dt, parameters.N, parameters.steps, \
-	  parameters.Cav, parameters.C, \
+  fprintf(stderr,"-- Read parameters from %s:\n"
+	  "-- dx %g, dt %g, N %d, steps %d\n"
+	  "-- Cav %g, C %g,\n"
+	  "-- alpha %g, gamma %g, lambda %g\n"
+	  "-- T0 %g, Tconst %g\n",
+	  infile,
+	  parameters.dx, parameters.dt, parameters.N, parameters.steps,
+	  parameters.Cav, parameters.C,
 	  parameters.alpha, parameters.gamma, parameters.lambda,
 	  parameters.T0, parameters.Tconst);
 

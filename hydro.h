@@ -6,6 +6,7 @@
 #include <math.h>
 #include <stdio.h>
 #include <strings.h>
+#include <unistd.h>
 
 typedef struct {
   double dx;
@@ -114,4 +115,4 @@ double get_gamma_max(hydro_fields f, hydro_params p);
 
 // parameters.c
 
-hydro_params get_parameters();
+hydro_params get_parameters(char *infile);
