@@ -54,12 +54,19 @@ typedef struct {
   double *gb;
 } hydro_fields;
 
+
+// alloc.c
+
+void alloc_fields(hydro_fields *f, hydro_params p);
+void zero_fields(hydro_fields f, hydro_params p);
+void free_fields(hydro_fields *f);
+int **init_nb(hydro_params p);
+void free_nb(int **nb, hydro_params p);
+
 // evolve.c
 
 void evolve_backstep(hydro_fields f, int **nb, hydro_params p);
-
 void evolve_field(hydro_fields f, int **nb, hydro_params p);
-
 void evolve_hydro(hydro_fields f, int **nb, hydro_params p);
 
 
@@ -85,32 +92,24 @@ void dump_energy(hydro_fields f, int **nb, hydro_params p);
 // eos.c
 
 void find_Ta(hydro_fields f, hydro_params p);
-
 void eq_of_state(hydro_fields f, hydro_params p);
 
 // transport.c
 
 void donor_E(hydro_fields f, int **nb, hydro_params p);
-
 void donor_Z(hydro_fields f, int **nb, hydro_params p);
-
 void transport_E(hydro_fields f, int **nb, hydro_params p);
-
 void transport_Z(hydro_fields f, int **nb, hydro_params p);
 
 // initial.c
 
 void create_1D_bubble(hydro_fields f, hydro_params p);
-
-
 double psibar(double x, double lbar);
-
 void create_gaussian_bubble(hydro_fields f, hydro_params p);
 
 // output.c
 
 double wallpos(hydro_fields f, hydro_params p);
-
 double get_gamma_max(hydro_fields f, hydro_params p);
 
 // parameters.c

@@ -86,7 +86,7 @@ hydro_params get_parameters(char *infile)
 
     // Not of the form "<key> <value>"
     // -- line is blank
-    if((ret == EOF))
+    if(ret == EOF)
       continue;
 
     // Not of the form "<key> <value>"
