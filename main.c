@@ -21,7 +21,9 @@ int main(int argc, char *argv[])
   hydro_params p = get_parameters(argv[1]);
 
 
-  p.xxwall = -.5;
+  // factors of 1/r due to spherical geometry mean this has to scale
+  // with dx to avoid disaster!
+  p.xxwall = -1.0*p.dx; // -.5;
 
   // effective degrees of freedom gstar now an input parameter
   p.gdeg = p.gstar*M_PI*M_PI/90.0;
