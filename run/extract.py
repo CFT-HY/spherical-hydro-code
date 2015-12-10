@@ -185,7 +185,10 @@ def main():
             pylab.close()
 
             ofile = open('data-extracted.%05d.txt' % i,'w')
-
+            
+            #write time in first line, then write lattice
+            #x position, velocity and phi in each succesive line
+            ofile.write('%g\n' %(t))
             for l in range(0, len(x)):
                 ofile.write('%g %g %g\n' % (x[l], vel[l], phi[l]))
 
