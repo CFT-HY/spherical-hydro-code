@@ -135,9 +135,13 @@ double gradient_energy(hydro_fields f, int **nb, hydro_params p) {
 
   //  return Etot/vol;
 
+#ifndef SCALAR
   // not sure why divide by restE here, but ok
   // if you want the actual gradient energy, remove the division
   return grdphi/restE;
+#else
+  return grdphi;
+#endif
 
 }
     

@@ -90,6 +90,7 @@ int main(int argc, char *argv[])
     // Do field step
     evolve_field(f, nb, p);
 
+#ifndef SCALAR
     // Advection of state variables
     donor_E(f, nb, p);
     donor_Z(f, nb, p);
@@ -102,6 +103,7 @@ int main(int argc, char *argv[])
 
     // Solve for T
     find_Ta(f, p);
+#endif // !SCALAR
 
     t += p.dt;
 

@@ -1,5 +1,7 @@
 CC := gcc
 
+# -DNEWDAMP enables the dimensionless coupling version
+# It's always possible to use -DSCALAR to disable the fluid
 CFLAGS := -O3 -DNEWDAMP
 
 LIBS := -lm
