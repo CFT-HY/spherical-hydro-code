@@ -128,11 +128,13 @@ int main(int argc, char *argv[])
   // Note that this is when main.c was rebuilt, not the whole thing!
   fprintf(stderr, "Built: %s %s\n", __DATE__, __TIME__);
 
-  if(argc != 2) {
-    fprintf(stderr, "Usage: hydro <parameter file>\n");
+  if(argc != 2 && argc !=3) {
+    fprintf(stderr, "Usage: hydro <parameter file> optional:<output file name>\n");
     return 100;
   }
-
+  
+  
+  
   // Parse params from the filename specified on the command line
   hydro_params p = get_parameters(argv[1]);
 
@@ -204,7 +206,13 @@ int main(int argc, char *argv[])
   // printf("Step\ttime\tenergy\twallps\n");
 
   // Output of some field at every time step
-  FILE *phi_fh = fopen("field.dat","w");
+  FILE *phi_fh;
+  if(argc==3){ 
+    phi_fh= fopen(argv[2],"w");
+  }
+  else {
+    phi_fh= fopen("field.dat","w");
+  }
 
   // Step back for leapfrog initial conds
   evolve_backstep(f, nb, p);
