@@ -4,7 +4,7 @@ CFLAGS := -O3 -DNEWDAMP
 
 LIBS := -lm
 
-OBJECTS := main.o evolve.o potential.o energy.o eos.o \
+OBJECTS := alloc.o main.o evolve.o potential.o energy.o eos.o \
 	transport.o initial.o output.o parameters.o
 
 BINARY := run/hydro

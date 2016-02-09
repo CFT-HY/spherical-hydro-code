@@ -5,170 +5,30 @@
 #include "hydro.h"
 
 
-void alloc_fields(hydro_fields *f, hydro_params p) {
-  // location labels set up in initial condition functions
-  f->xe = (double *) malloc(p.N*sizeof(double));
-  f->xc = (double *) malloc(p.N*sizeof(double));
-
-  // fields below also set up in initial condition functions
-  f->phi = (double *) malloc(p.N*sizeof(double));
-  f->pifull = (double *) malloc(p.N*sizeof(double));
-  f->T = (double *) malloc(p.N*sizeof(double));
-  f->E = (double *) malloc(p.N*sizeof(double));
-  f->Z = (double *) malloc(p.N*sizeof(double));
-  f->v = (double *) malloc(p.N*sizeof(double));
-  f->gb = (double *) malloc(p.N*sizeof(double));
-  
-  // pi gets initialised in backstep
-  f->pi = (double *) malloc(p.N*sizeof(double));
-
-  // phiold initialised by evolve_field
-  f->phiold = (double *) malloc(p.N*sizeof(double));
-
-  // equation of state (obtained by eq_of_state first time
-  // and used in hydro)
-  f->kappa = (double *) malloc(p.N*sizeof(double));
-
-  // pressure (obtained by eq_of_state first time
-  // and used in hydro)
-  f->p = (double *) malloc(p.N*sizeof(double));
-
-  // (calloc considered harmful)
-}
-
-
-void zero_fields(hydro_fields f, hydro_params p) {
-
-  int x;
-
-  // We don't need to do this because create_gaussian_bubble
-  // initialises everything, but it keeps valgrind quiet.
-  for(x=0;x<p.N;x++) {
-    f.xe[x] = 0.0000;
-    f.xc[x] = 0.0000;
-
-    f.phi[x] = 0.0000;
-    f.pifull[x] = 0.0000;
-    f.T[x] = 0.0000;
-    f.E[x] = 0.0000;
-    f.Z[x] = 0.0000;
-    f.v[x] = 0.0000;
-    f.gb[x] = 0.0000;
-
-    f.pi[x] = 0.0000;
-    f.phiold[x] = 0.0000;
-    f.kappa[x] = 0.0000;
-    f.p[x] = 0.0000;
-  }
-
-}
-
-void free_fields(hydro_fields *f) {
-  free(f->xe);
-  free(f->xc);
-  free(f->phi);
-  free(f->pifull);
-  free(f->phiold);
-  free(f->T);
-  free(f->E);
-  free(f->Z);
-  free(f->v);
-  free(f->gb);
-  free(f->kappa);
-  free(f->p);
-  free(f->pi);
-}
-
-int **init_nb(hydro_params p) {
-  int x;
-
-  int **nb;
-
-  // set up nb lookup table
-  nb = (int **) malloc(p.N*sizeof(int *));
-  
-  for(x=0; x<p.N; x++) {
-    
-    nb[x] = (int *)malloc(2*sizeof(int));
-
-    nb[x][0] = x+1;
-    nb[x][1] = x-1;
-    
-    // Reflective
-    if(nb[x][1] == -1)
-      nb[x][1] = 0;
-    
-    if(nb[x][0] == p.N)
-      nb[x][0] = p.N-1;
-    
-    // These would be the periodic bc's...
-    // nb[x][0] = (x+1)%N;
-    // nb[x][1] = (x+N-1)%N;
-    // ... which make no sense on a sphere
-  }
-
-  return nb;
-}
-
-void free_nb(int **nb, hydro_params p) {
-  int x;
-
-  for(x=0; x<p.N; x++) {
-    free(nb[x]);
-  }
-  
-  free(nb);
-}
-
-
 int main(int argc, char *argv[])
 {
-  fprintf(stderr,"1D hydro port\n");
+  fprintf(stderr,"Spherically symmetric hydro port\n");
 
   // Note that this is when main.c was rebuilt, not the whole thing!
   fprintf(stderr, "Built: %s %s\n", __DATE__, __TIME__);
 
-  if(argc != 2 && argc !=3) {
-    fprintf(stderr, "Usage: hydro <parameter file> optional:<output file name>\n");
+
+  if(argc !=2 && argc!=3) {
+    fprint(stderr, "Usage: hydro <parameter file> optional <outpput file name>\n");
     return 100;
   }
-  
-  
-  
+
   // Parse params from the filename specified on the command line
   hydro_params p = get_parameters(argv[1]);
 
-  // Calculate terms in potential
-  /*
-  p.alpha = 1.0/sqrt(2.0*p.sigma*
-			      pow(p.lcorr, 5.0)/3.0);
 
-  p.gamma = (p.Lheat 
-		      + 6.0*p.sigma/p.lcorr) 
-    / (6.0*p.sigma*p.lcorr);
+  // factors of 1/r due to spherical geometry mean this has to scale
+  // with dx to avoid disaster!
+  p.xxwall = -1.0*p.dx; // -.5;
 
-  p.lambda = 1.0/(3.0*p.sigma*pow(p.lcorr,3.0));
-  */
-
-  // What did we find?
-  fprintf(stderr,
-	  "-- calculated potential terms\n" \
-	  "-- alpha %g, gamma %g, lambda %g\n", \
-	  p.alpha, p.gamma, p.lambda);
-
-  // Make these user-modifiable eventually
-  //  p.Tconst = 0.86;
-  p.xxwall = -.5;
-
-  // gstar = 34.25
-  // p.gstar = 34.25;
+  // effective degrees of freedom gstar now an input parameter
   p.gdeg = p.gstar*M_PI*M_PI/90.0;
 
-  // Ugly but it's a straight conversion of the fortran
-  /*
-  p.T0 = sqrt(1.0-2.0*p.alpha*p.alpha
-		       /9.0/p.gamma/p.lambda);
-  */
 
   // time iterate
   int step;
@@ -205,10 +65,12 @@ int main(int argc, char *argv[])
   // Output headers
   // printf("Step\ttime\tenergy\twallps\n");
 
-  // Output of some field at every time step
+  // Output of some field at every time step, note that we check whether
+  // there has been a specific output filepath specified.
+
   FILE *phi_fh;
-  if(argc==3){ 
-    phi_fh= fopen(argv[2],"w");
+  if(argc==3){
+    phi_fh=fopen(argv[2],"w");
   }
   else {
     phi_fh= fopen("field.dat","w");
