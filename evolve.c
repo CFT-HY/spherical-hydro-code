@@ -72,7 +72,7 @@ void evolve_field(hydro_fields f, int **nb, hydro_params p) {
 		     ))/(1-s);
 #endif
 
-     /*
+     /******************* ALTERNATIVELY: ******************
     // first order term 
     f.pi[x] = (1+s)*f.pi[x]/(1-s);
 
@@ -95,7 +95,7 @@ void evolve_field(hydro_fields f, int **nb, hydro_params p) {
 							   - f.phi[nb[x][1]]))
 			 /(f.xc[x]*f.xc[x]*p.dx*p.dx)
 			- Vdold[x]);
-     */	    
+     *******************************************************/	    
 
     // pifull is (1.5*pi - 0.5*piold), not sure why
     f.pifull[x] = piold + 1.5*(f.pi[x] - piold);
