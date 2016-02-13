@@ -35,6 +35,7 @@ hydro_params get_parameters(char *infile)
  
   int set_N = 0;
   int set_steps = 0;
+  int set_interval = 0;
 
   int set_Cav = 0;
   int set_C = 0;
@@ -123,6 +124,10 @@ hydro_params get_parameters(char *infile)
       parameters.steps = strtol(value,NULL,10);
       set_steps = 1;
     }
+    else if(!strcasecmp(key,"interval")) {
+      parameters.interval = strtol(value,NULL,10);
+      set_interval = 1;
+    }
     else if(!strcasecmp(key,"Cav")) {
       parameters.Cav = strtod(value,NULL);
       set_Cav = 1;
@@ -171,6 +176,9 @@ hydro_params get_parameters(char *infile)
   } else if(!set_steps) {
     fprintf(stderr, "Did not set parameter \'steps\'\n");
     exit(100);
+  } else if(!set_interval) {
+    fprintf(stderr, "Did not set parameter \'interval\'\n");
+    exit(100);
   } else if(!set_Cav) {
     fprintf(stderr, "Did not set parameter \'Cav\'\n");
     exit(100);
@@ -199,12 +207,13 @@ hydro_params get_parameters(char *infile)
 
   // Report what we found
   fprintf(stderr,"-- Read parameters from %s:\n"
-	  "-- dx %g, dt %g, N %d, steps %d\n"
+	  "-- dx %g, dt %g, N %d, steps %d, interval %d\n"
 	  "-- Cav %g, C %g,\n"
 	  "-- alpha %g, gamma %g, lambda %g\n"
 	  "-- T0 %g, Tconst %g\n",
 	  infile,
 	  parameters.dx, parameters.dt, parameters.N, parameters.steps,
+	  parameters.interval,
 	  parameters.Cav, parameters.C,
 	  parameters.alpha, parameters.gamma, parameters.lambda,
 	  parameters.T0, parameters.Tconst);

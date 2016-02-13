@@ -12,6 +12,7 @@ int main(int argc, char *argv[])
   // Note that this is when main.c was rebuilt, not the whole thing!
   fprintf(stderr, "Built: %s %s\n", __DATE__, __TIME__);
 
+
   if(argc != 2) {
     fprintf(stderr, "Usage: hydro <parameter file>\n");
     return 100;
@@ -79,11 +80,12 @@ int main(int argc, char *argv[])
 
     // Write time step, x coords and velocity field
     // in principle don't need to do it every time step
-    if(step % 100 == 0) {
+    if(step % p.interval == 0) {
       fwrite(&t, sizeof(double), 1, phi_fh);
       fwrite(f.xc, sizeof(double), p.N, phi_fh);
       fwrite(f.v, sizeof(double), p.N, phi_fh);
       fwrite(f.phi, sizeof(double), p.N, phi_fh);
+      fwrite(f.T, sizeof(double), p.N, phi_fh);
     }
     
 

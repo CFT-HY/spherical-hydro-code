@@ -13,6 +13,7 @@ typedef struct {
   double dt;
   int N;
   int steps;
+  int interval;
 
   double Cav;
   double C;
