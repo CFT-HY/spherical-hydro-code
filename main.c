@@ -14,7 +14,7 @@ int main(int argc, char *argv[])
 
 
   if(argc !=2 && argc!=3) {
-    fprint(stderr, "Usage: hydro <parameter file> optional <outpput file name>\n");
+    fprintf(stderr, "Usage: hydro <parameter file> optional <outpput file name>\n");
     return 100;
   }
 

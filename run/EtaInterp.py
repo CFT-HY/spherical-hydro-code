@@ -20,7 +20,7 @@ Then it moves on to the next friction parameter giving the value for each time i
 Once it has cycled through all the friction parameters it will move onto the next lattice spacing.
 '''
 
-def EtaInterp(dx,time,filename):
+def EtaInterp(dx,time,filename,return_indices=False):
 
 
     #Open the file and read in all the lines into lines.
@@ -105,4 +105,8 @@ def EtaInterp(dx,time,filename):
     
     VwallForEta=interpolate.interp1d(Points[Dx_index,:,t_index,1].flatten(),Points[Dx_index,:,t_index,3].flatten(),kind='linear')
 
-    return EtaForVwall,VwallForEta,Dx_index,t_index
+    if return_indices==True:
+        return EtaForVwall,VwallForEta,Dx_index,t_index
+
+    else:
+        return EtaForVwall,VwallForEta
