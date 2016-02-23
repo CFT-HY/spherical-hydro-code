@@ -88,17 +88,19 @@ int main(int argc, char *argv[])
 
     // Write time step, x coords and velocity field
     // in principle don't need to do it every time step
-    if(step % 100 == 0) {
+    if(step % p.interval == 0) {
       fwrite(&t, sizeof(double), 1, phi_fh);
       fwrite(f.xc, sizeof(double), p.N, phi_fh);
       fwrite(f.v, sizeof(double), p.N, phi_fh);
       fwrite(f.phi, sizeof(double), p.N, phi_fh);
+      fwrite(f.T, sizeof(double), p.N, phi_fh);
     }
     
 
     // Do field step
     evolve_field(f, nb, p);
 
+#ifndef SCALAR
     // Advection of state variables
     donor_E(f, nb, p);
     donor_Z(f, nb, p);
@@ -111,6 +113,7 @@ int main(int argc, char *argv[])
 
     // Solve for T
     find_Ta(f, p);
+#endif // !SCALAR
 
     t += p.dt;
 

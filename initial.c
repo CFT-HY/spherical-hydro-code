@@ -35,6 +35,10 @@ void create_1D_bubble(hydro_fields f, hydro_params p) {
 
 
     f.pifull[x] = 0.0;
+
+    // if SCALAR is defined, we don't evolve the fluid so
+    // these are irrelevant
+#ifndef SCALAR
     f.T[x] = p.Tconst;
 
     f.E[x] = 3.0*p.gdeg*f.T[x]*f.T[x]*f.T[x]*f.T[x]
@@ -43,6 +47,8 @@ void create_1D_bubble(hydro_fields f, hydro_params p) {
 
     f.Z[x] = 0.0;
     f.v[x] = 0.0;
+#endif // !SCALAR
+
     f.gb[x] = 1.0;
 
   }
