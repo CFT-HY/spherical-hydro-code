@@ -83,7 +83,7 @@ def main():
     #  - an array of doubles giving the fluid velocity through the
     #    boundary of the current site (positive sense = radially out)
     #  - an array of doubles giving the scalar field value at the current site
-    #
+    #  - an array of doubles giving the temperature at the current site
 
     # Read and output length
     L_value = array.array('i')
@@ -98,13 +98,14 @@ def main():
     x_values = array.array('d')
     vel_values = array.array('d')
     phi_values = array.array('d')
-
+    temp_values = array.array('d')
 
     try:
         t_value.read(fh, 1)
         x_values.read(fh, L)
         vel_values.read(fh, L)
         phi_values.read(fh, L)
+        temp_values.read(fh, L)
     except EOFError:
         sys.stderr.write('Can\'t even read a single record!\n')
         sys.exit(100)
@@ -156,7 +157,7 @@ def main():
 
             vel = vel_values.tolist()
             phi = phi_values.tolist()
-
+            temp = temp_values.tolist()
 
             # pylab 2x1 figure
             fig = pylab.figure()
@@ -196,7 +197,7 @@ def main():
             #x position, velocity and phi in each succesive line
             ofile.write('%g\n' %(t))
             for l in range(0, len(x)):
-                ofile.write('%g %g %g\n' % (x[l], vel[l], phi[l]))
+                ofile.write('%g %g %g %g\n' % (x[l], vel[l], phi[l],temp[l]))
 
             ofile.close()
 
