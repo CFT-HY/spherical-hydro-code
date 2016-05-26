@@ -25,3 +25,4 @@ Tconst 0.86
 gstar 106.75
 
 # ... then try "./animate.py field.dat 20"
+interval 100
