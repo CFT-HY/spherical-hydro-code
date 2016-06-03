@@ -18,7 +18,11 @@ fi
 # This shuld be a pattern that matches the input files to run
 # I've just set it to a single file to test just now...
 #which_to_run=input
-which_to_run=input-weak-scaled_etatilde0.19_v0.92_dx2
+#which_to_run=input-weak-scaled_etatilde0.19_v0.92_dx2
+which_to_run=$1
+interval=$2
+
+echo "Working on $which_to_run, interval $interval"
 
 find ./intermediate ./strong ./weak | grep $which_to_run \
     | while read inputfile; do
@@ -54,7 +58,7 @@ find ./intermediate ./strong ./weak | grep $which_to_run \
     $hydroexec ../$basename  > hydro-stdout.log 2> hydro-stderr.log
 
     echo now running extract.py
-    $extractexec field.dat 10 > extract-stdout.log 2> extract-stderr.log
+    $extractexec field.dat $interval > extract-stdout.log 2> extract-stderr.log
 
     echo done!
 
