@@ -25,7 +25,7 @@ etatilde_weak = [0.19, 0.35, 0.51, 0.59, 0.93,0.51, 0.59, 0.93,];
 v_weak = [0.92, 0.80, 0.68, 0.56, 0.44,0.68, 0.56, 0.44];
 dx_weak = [2,2,2,1,2,2,1,2];
 Nb_weak = [84,84,84,11,84,5376,5376,5376];
-dt_weak = interval*[dt,dt,dt,0.1,dt,dt,dt,dt];
+dt_weak = interval*[dt,dt,dt,0.1,dt,dt,0.1,dt];
 
 params_weak = [etatilde_weak;v_weak;dx_weak;dt_weak];
 
@@ -43,15 +43,17 @@ path_pattern_int = 'intermediate/results-intermediate-scaled_etatilde%.2f_v%.2f_
 
 % save_file_pattern_weak = 'weak/Ubarfs-xiw-vmax_etatilde%.2f_v%.2f_dx%g.txt';
 % save_file_pattern_int = 'intermediate/Ubarfs-xiw-vmax_etatilde%.2f_v%.2f_dx%g.txt';
-save_file_path_weak = [git_root 'prace-results/L4200-new-%.2f-Nb-%.2d-dx%g'];
-save_file_path_int = [git_root 'prace-results/L4200-new-intermediate-%.2f-Nb-%.2d-dx%g'];
+save_file_path_weak = [git_root 'prace-results/original_data/L4200-new-%.2f-Nb-%.2d-dx%g'];
+save_file_path_int = [git_root 'prace-results/original_data/L4200-new-intermediate-%.2f-Nb-%.2d-dx%g'];
 save_file = '/Ubarfs-xiw-vmax.txt';
 
 % Gets weak intermediate (for Prace runs)
 [~,alphaPlus] = getAlphas('prace');
 
+figure(1)
 doIt(etatilde_weak,v_weak,dx_weak,Nb_weak,dt_weak,path_pattern_weak,save_file_path_weak) 
 
+figure(2)
 doIt(etatilde_int,v_int,dx_int,Nb_int,dt_int,path_pattern_int,save_file_path_int) 
 
 
@@ -78,6 +80,7 @@ function doIt(etatilde,v,dx,Nb,dt,path_pattern,save_file_path)
 
     xiw_max=zeros(1,length(n_runs));
 
+    
 
     for n = 1:n_runs
         t = timestep*dt(n);
@@ -91,11 +94,12 @@ function doIt(etatilde,v,dx,Nb,dt,path_pattern,save_file_path)
         if (n>1), hold on; end
         plot(t,Ubarf(:,n),t,UbarfEsp(:,n),'k--'), hold off
 
-        xiw_max(n) = max(xiw(end-10:end,n)); % cludge, bu might be good enough
+%         xiw_max(n) = max(xiw(end-10:end,n)); % cludge, bu might be good enough
+        xiw_max(n) = max(xiw(10:end-10,n)); % cludge, bu might be good enough
         nxiw_max = max(find(xiw(:,n)==xiw_max(n)));
 
     %     disp(['Etatilde ' num2str(etatilde(n)) ' ' num2str(xiw_max(n)) ' ' num2str(Ubarf(nxiw_max,n)) ' & ' num2str(UbarfEsp(nxiw_max,n)) ])
-        disp([type ' ' num2str(etatilde(n)) ' ' num2str(Nb(n)) ' Ubarf, Ubarf_Esp ' num2str(Ubarf(nxiw_max,n)) '  ' num2str(UbarfEsp(nxiw_max,n))])
+        disp([type ' ' num2str(etatilde(n)) ' ' num2str(Nb(n)) ' ' num2str(xiw_max(n)) ' Ubarf, Ubarf_Esp ' num2str(Ubarf(nxiw_max,n)) '  ' num2str(UbarfEsp(nxiw_max,n))])
 
         subplot(3,1,2)
         if (n>1), hold on; end
@@ -123,7 +127,8 @@ function doIt(etatilde,v,dx,Nb,dt,path_pattern,save_file_path)
                 save_file_path_corrected = save_file_path;
             end
         end
-            
+        
+        leg_text{n} = num2str(v_weak(n));
             
         save_file_full_path = sprintf([save_file_path_corrected save_file],[etatilde(n),Nb(n),dx(n)]);
 %         disp(save_file_full_path)
@@ -132,6 +137,10 @@ function doIt(etatilde,v,dx,Nb,dt,path_pattern,save_file_path)
 
     end
 
+    subplot(3,1,2)
+
+    legend(leg_text)
+    
 end
 
 end
