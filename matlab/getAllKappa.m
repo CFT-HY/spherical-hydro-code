@@ -79,6 +79,7 @@ function doIt(etatilde,v,dx,Nb,dt,path_pattern,save_file_path)
     UbarfEsp = zeros(length(timestep),(n_runs));
 
     xiw_max=zeros(1,length(n_runs));
+    xiw_t7k=zeros(1,length(n_runs));
 
     
 
@@ -98,8 +99,15 @@ function doIt(etatilde,v,dx,Nb,dt,path_pattern,save_file_path)
         xiw_max(n) = max(xiw(10:end-10,n)); % cludge, bu might be good enough
         nxiw_max = max(find(xiw(:,n)==xiw_max(n)));
 
+        t7k = min(abs(t - 7000));
+        nt7k = max(find(abs(t - 7000) == t7k));
+        xiw_t7k(n) = max(xiw(nt7k,n)); 
+        
+%         disp(['nt7k: ' num2str(nt7k) ' ' num2str(t(nt7k)) ' ' num2str(t(nt7k-1))])
+        
     %     disp(['Etatilde ' num2str(etatilde(n)) ' ' num2str(xiw_max(n)) ' ' num2str(Ubarf(nxiw_max,n)) ' & ' num2str(UbarfEsp(nxiw_max,n)) ])
-        disp([type ' ' num2str(etatilde(n)) ' ' num2str(Nb(n)) ' ' num2str(xiw_max(n)) ' Ubarf, Ubarf_Esp ' num2str(Ubarf(nxiw_max,n)) '  ' num2str(UbarfEsp(nxiw_max,n))])
+%         disp([type ' ' num2str(etatilde(n)) ' ' num2str(Nb(n)) ' ' num2str(xiw_max(n)) ' Ubarf, Ubarf_Esp ' num2str(Ubarf(nxiw_max,n)) '  ' num2str(UbarfEsp(nxiw_max,n))])
+        disp([type ' ' num2str(etatilde(n)) ' ' num2str(Nb(n)) ' ' num2str(xiw_t7k(n)) ' ' num2str(xiw_max(n)) ' Ubarf, Ubarf_Esp ' num2str(Ubarf(nt7k,n)) '  ' num2str(UbarfEsp(nt7k,n))])
 
         subplot(3,1,2)
         if (n>1), hold on; end
