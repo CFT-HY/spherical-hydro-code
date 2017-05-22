@@ -41,14 +41,14 @@ void evolve_field(hydro_fields f, int **nb, hydro_params p) {
     piold = f.pi[x];
 
     // first-order viscosity term
-#ifdef NEWDAMP
+#ifdef DIMENSIONLESS
     s = -0.5*p.dt*(p.C*f.phi[x]*f.phi[x]/f.T[x])*f.gb[x];
 #else
     s = -0.5*p.dt*p.C*f.gb[x];
 #endif
 
 
-#ifdef NEWDAMP
+#ifdef DIMENSIONLESS
     // Evolve momentum, badly
      f.pi[x] = ( (1+s)*f.pi[x]
 	      + p.dt*( (f.xe[x]*f.xe[x]*(f.phi[nb[x][0]] - f.phi[x])
@@ -76,7 +76,7 @@ void evolve_field(hydro_fields f, int **nb, hydro_params p) {
     // first order term 
     f.pi[x] = (1+s)*f.pi[x]/(1-s);
 
-#ifdef NEWDAMP
+#ifdef DIMENSIONLESS
     // gradient term
     f.pi[x] = f.pi[x] - 0.5*p.dt*(p.C*f.phi[x]*f.phi[x]/f.T[x])*f.gb[x]*(f.v[nb[x][1]]*(f.phi[x]-f.phi[nb[x][1]]) 
 					      + f.v[x]*(f.phi[nb[x][0]] - f.phi[x]))/p.dx;
@@ -166,7 +166,7 @@ void evolve_hydro(hydro_fields f, int **nb, hydro_params p) {
   for(x = 0; x < p.N; x++) {
 
    
-#ifdef NEWDAMP
+#ifdef DIMENSIONLESS
     // evolve Z (eq 10 of 9512202)
     f.Z[x] = f.Z[x] - p.dt*0.5*((p.C*phimid[x]*phimid[x]/f.T[x])*(f.gb[x] + f.gb[nb[x][0]]) \
 				// eta times boundary centred gamma
@@ -194,7 +194,7 @@ void evolve_hydro(hydro_fields f, int **nb, hydro_params p) {
     // in above, could change nb[x][1] to nb[x][0] from fortran
     // for both v and dxphi
 
-#ifdef NEWDAMP
+#ifdef DIMENSIONLESS
     // evolve E (eq 9 of 9512202)
     f.E[x] = f.E[x] + p.dt*((p.C*phiav[x]*phiav[x]/f.T[x])*gpi*gpi + gpi*Vdmid[x]);
     // first term is coupling to scalar field, second is potential
