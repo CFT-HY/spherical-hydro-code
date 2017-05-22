@@ -15,9 +15,9 @@ def main():
     similarity = False
     animation = False
 
-    if not len(sys.argv) in [3,4,5,6,7]:
+    if not len(sys.argv) in [3,4,5,6,7,8]:
         sys.stderr.write(textwrap.dedent('''\
-            Usage: %s <output> <step> [phi0] [xmin] [xmax] [vmax]
+            Usage: %s <output> <step> [phi0] [xmin] [xmax] [vmax] [prefix]
             
             output: usually \'field.dat\'
               step: interval between records to extract
@@ -27,6 +27,8 @@ def main():
               xmin: optional, minimum for scaled x-axis (default 0)
               xmax: optional, maximum for scaled x-axis (default 1)
               vmax: optional, maximum for fluid velocity (default 0.1)
+            prefix: optional, prefix to where data and plot files are saved
+                    by default an empty string
 
             Parses a binary file, consisting of records written by the
             1D spherical hydro code.
@@ -46,6 +48,7 @@ def main():
     xmin = 0.0
     xmax = 1.0
     vmax = 0.1
+    prefix = ""
 
     try:
         if len(sys.argv) > 3:
@@ -59,6 +62,9 @@ def main():
 
         if len(sys.argv) > 6:
             vmax = float(sys.argv[6])
+
+        if len(sys.argv) > 7:
+            prefix = sys.argv[7]
 
     except ValueError, e:
         sys.stderr.write('Error: %s\n' % str(e))
@@ -94,7 +100,6 @@ def main():
     vel_values = array.array('d')
     phi_values = array.array('d')
     temp_values = array.array('d')
-
 
     try:
         t_value.read(fh, 1)
@@ -184,18 +189,21 @@ def main():
             ax2.set_xlabel('$R/t$',fontsize=15)
 
             # save plot
-            fig.savefig('plot.%05d.jpeg' % i)
-            sys.stderr.write('Saved plot to: plot.%05d.jpeg\n' % i)
+            fig.savefig(prefix+'plot.%05d.jpeg' % i)
+            sys.stderr.write('Saved plot to: '+prefix+'plot.%05d.jpeg\n' % i)
             pylab.close()
 
-            ofile = open('data-extracted.%05d.txt' % i,'w')
-
+            ofile = open(prefix+'data-extracted.%05d.txt' % i,'w')
+            
+            #write time in first line, then write lattice
+            #x position, velocity and phi in each succesive line
+            ofile.write('%g\n' %(t))
             for l in range(0, len(x)):
                 ofile.write('%g %g %g %g\n' % (x[l], vel[l], phi[l], temp[l]))
 
             ofile.close()
 
-            sys.stderr.write('Saved ASCII data to: data-extracted.%05d.txt\n'
+            sys.stderr.write('Saved ASCII data to: '+prefix+'data-extracted.%05d.txt\n'
                              % i)
 			
             i = i + 1

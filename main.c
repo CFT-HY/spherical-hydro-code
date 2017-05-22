@@ -13,8 +13,9 @@ int main(int argc, char *argv[])
   fprintf(stderr, "Built: %s %s\n", __DATE__, __TIME__);
 
 
-  if(argc != 2) {
-    fprintf(stderr, "Usage: hydro <parameter file>\n");
+
+  if(argc !=2 && argc!=3) {
+    fprintf(stderr, "Usage: hydro <parameter file> [optional output file name]\n");
     return 100;
   }
 
@@ -65,8 +66,16 @@ int main(int argc, char *argv[])
   // Output headers
   // printf("Step\ttime\tenergy\twallps\n");
 
-  // Output of some field at every time step
-  FILE *phi_fh = fopen("field.dat","w");
+  // Output of some field at every time step, note that we check whether
+  // there has been a specific output filepath specified.
+
+  FILE *phi_fh;
+  if(argc==3){
+    phi_fh=fopen(argv[2],"w");
+  }
+  else {
+    phi_fh= fopen("field.dat","w");
+  }
 
   // Step back for leapfrog initial conds
   evolve_backstep(f, nb, p);
