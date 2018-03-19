@@ -12,7 +12,7 @@ void find_Ta(hydro_fields f, hydro_params p) {
 
   double Tfix;
 
-  for(x=0; x<p.N; x++) {
+  for(x=0; x<p.info_max; x++) {
     /*
      * NaN's happen when Tfix goes negative,
      * they then spread out from here.
@@ -48,7 +48,7 @@ void eq_of_state(hydro_fields f, hydro_params p) {
 
   Vpot(p, f.T, f.phi, Vnew);
 
-  for(x = 0; x < p.N; x++) {
+  for(x = 0; x < p.info_max; x++) {
     if(f.E[x] < tolE*f.gb[x]*3.0*p.gdeg*f.T[x]*f.T[x]*f.T[x]*f.T[x]) {
       fprintf(stderr,"E getting dangerously small due to -ve V cont.\n");
       exit(100);

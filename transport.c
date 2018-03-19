@@ -22,7 +22,7 @@ void donor_E(hydro_fields f, int **nb, hydro_params p) {
 
   // Calculate flux
   // see advection chapter (4) PDF included
-  for(x = 0; x < p.N; x++) {
+  for(x = 0; x < p.info_max; x++) {
     if(f.v[x] >= 0.0)
       F[x] = f.v[x]*f.xe[x]*f.xe[x]*f.E[x];
     else
@@ -33,7 +33,7 @@ void donor_E(hydro_fields f, int **nb, hydro_params p) {
   F[0] = 0.0;
 
 
-  for(x = 0; x < p.N; x++)
+  for(x = 0; x < p.info_max; x++)
     f.E[x] = f.E[x] - s*(F[x] - F[nb[x][1]])/(f.xc[x]*f.xc[x]);
 
   free(F);
@@ -53,7 +53,7 @@ void donor_Z(hydro_fields f, int **nb, hydro_params p) {
 
   double *F = (double *)malloc(p.N*sizeof(double));
 
-  for(x=0; x<p.N; x++) {
+  for(x=0; x<p.info_max; x++) {
     vc = 0.5*(f.v[nb[x][1]] + f.v[x]);
 
     if(vc >= 0.0)
@@ -62,7 +62,7 @@ void donor_Z(hydro_fields f, int **nb, hydro_params p) {
       F[x] = vc*f.xc[x]*f.xc[x]*f.Z[x];
   }
 
-  for(x=0; x<p.N; x++)
+  for(x=0; x<p.info_max; x++)
     f.Z[x] = f.Z[x] - s*(F[nb[x][0]] - F[x])/(f.xe[x]*f.xe[x]);
 
   // BC's wrap
@@ -90,7 +90,7 @@ void transport_E(hydro_fields f, int **nb, hydro_params p) {
   
   double r;
 
-  for(x = 0; x < p.N; x++) {
+  for(x = 0; x < p.info_max; x++) {
     r = (f.E[x] - f.E[nb[x][1]])*(f.E[nb[x][0]] - f.E[x]);
 
     if(r > 0)
@@ -102,7 +102,7 @@ void transport_E(hydro_fields f, int **nb, hydro_params p) {
 
   delta[0] = 0.0;
 
-  for(x = 0; x < p.N; x++) {
+  for(x = 0; x < p.info_max; x++) {
     if(f.v[x] > 0)
       F[x] = f.v[x]*f.xe[x]*f.xe[x]*(f.E[x] 
 				     + 0.5*(1.0-f.v[x]*s)*delta[x]);
@@ -114,7 +114,7 @@ void transport_E(hydro_fields f, int **nb, hydro_params p) {
   F[0] = 0.0;  
 
   // "Advect D"
-  for(x = 0; x < p.N; x++)
+  for(x = 0; x < p.info_max; x++)
     f.E[x] = f.E[x] - s*(F[x] - F[nb[x][1]])/(f.xc[x]*f.xc[x]);
 
   free(delta);
@@ -140,7 +140,7 @@ void transport_Z(hydro_fields f, int **nb, hydro_params p) {
   double r;
   double vc;
 
-  for(x=0; x<p.N; x++) {
+  for(x=0; x<p.info_max; x++) {
     r = (f.Z[x] - f.Z[nb[x][1]])*(f.Z[nb[x][0]] - f.Z[x]);
 
     if(r>0)
@@ -153,7 +153,7 @@ void transport_Z(hydro_fields f, int **nb, hydro_params p) {
   // Probably not
   //  delta[0] = 0.0;
 
-  for(x = 0; x < p.N; x++) {
+  for(x = 0; x < p.info_max; x++) {
     vc = 0.5*(f.v[nb[x][1]] + f.v[x]);
 
     if(vc > 0)
@@ -167,7 +167,7 @@ void transport_Z(hydro_fields f, int **nb, hydro_params p) {
   F[0] = 0.0;  
 
   // "Advect Z"
-  for(x = 0; x < p.N; x++)
+  for(x = 0; x < p.info_max; x++)
     f.Z[x] = f.Z[x] - s*(F[nb[x][0]] - F[x])/(f.xe[x]*f.xe[x]);
 
 

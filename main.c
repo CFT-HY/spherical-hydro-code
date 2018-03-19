@@ -30,7 +30,23 @@ int main(int argc, char *argv[])
   // effective degrees of freedom gstar now an input parameter
   p.gdeg = p.gstar*M_PI*M_PI/90.0;
 
+  // Gaussian bubble parameters:
+  // needed to set info_max, gaussian bubble has largest possible crit radius
+  
+  double sigmlo = 2.0*sqrt(2.0)/81.0*p.alpha*p.alpha*p.alpha
+    /(p.lambda*p.lambda*sqrt(p.lambda));
+  
+  double phimin =  ( p.alpha*p.Tconst 
+		    + sqrt((p.alpha*p.Tconst)
+			   *(p.alpha*p.Tconst) - 
+			   4*p.lambda*p.gamma*(p.Tconst
+					   *p.Tconst -
+					   p.T0*p.T0)) )
+    / (2*p.lambda);
 
+  double Rlapab = 2.0*sigmlo/(-1.0*Vf(p, p.Tconst, phimin));
+
+  
   // time iterate
   int step;
   double t = 0.0;
@@ -96,8 +112,18 @@ int main(int argc, char *argv[])
       fwrite(f.phi, sizeof(double), p.N, phi_fh);
       fwrite(f.T, sizeof(double), p.N, phi_fh);
     }
-    
 
+#ifdef INFOMAX
+    // Set info_max to be the largest lattice index to which information
+    // of the bubble can have propogated.
+    p.info_max=(int)ceil((5.*Rlapab+t+p.dt)/p.dx);
+    if(p.info_max > p.N){
+      p.info_max=p.N;
+    }
+#else
+    p.info_max=p.N
+#endif //INFOMAX
+      
     // Do field step
     evolve_field(f, nb, p);
 

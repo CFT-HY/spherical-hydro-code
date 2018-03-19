@@ -37,6 +37,14 @@ typedef struct {
 
   double T0;
   double Tconst;
+
+  // This parameter is updated each step and gives the largest lattice index
+  // to be evolved at each step given that information cannot travel faster
+  // than the speed of light.
+  // Set to be the mainimum of p.N and int(ceil((5.*Rlapab+t+p.dt)/p.dx))
+  // if INFOMAX is defined - otherwise just p.N
+  int info_max;  
+  
 } hydro_params;
 
 typedef struct {

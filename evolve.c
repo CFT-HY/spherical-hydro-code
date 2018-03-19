@@ -37,7 +37,7 @@ void evolve_field(hydro_fields f, int **nb, hydro_params p) {
   Vdpot(p, f.T, f.phi, Vdold);
 
   // Move conjugate momentum (leapfrog)
-  for(x = 0; x < p.N; x++) {
+  for(x = 0; x < p.info_max; x++) {
     piold = f.pi[x];
 
     // first-order viscosity term
@@ -103,7 +103,7 @@ void evolve_field(hydro_fields f, int **nb, hydro_params p) {
   }
 
   // Move field (leapfrog)
-  for(x = 0; x < p.N; x++) {
+  for(x = 0; x < p.info_max; x++) {
     f.phiold[x] = f.phi[x];
     f.phi[x] = f.phi[x] + p.dt*f.pi[x];
   }
@@ -147,7 +147,7 @@ void evolve_hydro(hydro_fields f, int **nb, hydro_params p) {
   // phi lives inside zones, Z lives on zone boundaries
   // phi is half a timestep ahead of Z (being zonal)
   // therefore the phi that Z sees is phiav, and the gradient of phi is dxphi
-  for(x = 0; x < p.N; x++) {
+  for(x = 0; x < p.info_max; x++) {
     dxphi[x] = 0.5*(f.phiold[nb[x][0]] + f.phi[nb[x][0]] 
 		    - f.phiold[x] - f.phi[x])/p.dx;
     phiav[x] = 0.5*(f.phiold[x] + f.phi[x]);
@@ -163,7 +163,7 @@ void evolve_hydro(hydro_fields f, int **nb, hydro_params p) {
 
   
   // Field-fluid interaction and artificial viscosity for 'E'
-  for(x = 0; x < p.N; x++) {
+  for(x = 0; x < p.info_max; x++) {
 
    
 #ifdef DIMENSIONLESS
@@ -221,7 +221,7 @@ void evolve_hydro(hydro_fields f, int **nb, hydro_params p) {
 
   // Pressure acceleration (and artificial viscosity for 'Z')
   // W&M sec 2.4.12
-  for(x = 0; x < p.N; x++) {
+  for(x = 0; x < p.info_max; x++) {
 
     // Q term related to artificial viscosity; otherwise W&M eq (2.103)
     f.Z[x] = f.Z[x] - p.dt*(f.p[nb[x][0]]- f.p[x] 
@@ -244,7 +244,7 @@ void evolve_hydro(hydro_fields f, int **nb, hydro_params p) {
 
 
   // Original comment: "Obtain boost factor gb and pressure work on boost"
-  for(x = 0; x < p.N; x++) {
+  for(x = 0; x < p.info_max; x++) {
     gbold[x] = f.gb[x];
 
     // Calculate new zone-centred boost factor
@@ -266,7 +266,7 @@ void evolve_hydro(hydro_fields f, int **nb, hydro_params p) {
 
   // Pressure work on divergence
   // Original comment: "Like CW, use time-averaged  gb,  but new  v."
-  for(x = 0; x < p.N; x++) {
+  for(x = 0; x < p.info_max; x++) {
 
     // Velocity times area (boundary coord squared)
     //times poor man's volume gamma
@@ -284,7 +284,7 @@ void evolve_hydro(hydro_fields f, int **nb, hydro_params p) {
   gbv[0] = 0.0;
 
   // (grad w)/dx
-  for(x = 0; x < p.N; x++) {
+  for(x = 0; x < p.info_max; x++) {
 
     // W&M (2.92) and (2.93) combined: divergence
     s = (gbv[x] - gbv[nb[x][1]])/p.dx;
