@@ -46,6 +46,9 @@ int main(int argc, char *argv[])
 
   double Rlapab = 2.0*sigmlo/(-1.0*Vf(p, p.Tconst, phimin));
 
+  // Some things only become defined after 0th step so set to p.N to avoid nan's
+  p.info_max=p.N;
+
   
   // time iterate
   int step;
@@ -112,17 +115,6 @@ int main(int argc, char *argv[])
       fwrite(f.phi, sizeof(double), p.N, phi_fh);
       fwrite(f.T, sizeof(double), p.N, phi_fh);
     }
-
-#ifdef INFOMAX
-    // Set info_max to be the largest lattice index to which information
-    // of the bubble can have propogated.
-    p.info_max=(int)ceil((5.*Rlapab+t+p.dt)/p.dx);
-    if(p.info_max > p.N){
-      p.info_max=p.N;
-    }
-#else
-    p.info_max=p.N
-#endif //INFOMAX
       
     // Do field step
     evolve_field(f, nb, p);
@@ -144,6 +136,15 @@ int main(int argc, char *argv[])
 
     t += p.dt;
 
+#ifdef INFOMAX
+    // Set info_max to be the largest lattice index to which information
+    // of the bubble can have propogated.
+    p.info_max=(int)ceil((5.*Rlapab+t+p.dt)/p.dx);
+    if(p.info_max > p.N){
+      p.info_max=p.N;
+    }
+#endif //INFOMAX
+    
     // Don't write to stdout too often, and don't calculate too much
     if(step % 100 == 0)
       fprintf(stderr,"%04d\t%6lf\t%6lf\t%6lf\t%6lf\t%6lf\t%6g\t%6g\n",
