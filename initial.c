@@ -103,9 +103,9 @@ void create_gaussian_bubble(hydro_fields f, hydro_params p) {
 
   double cstrab = 1.0*phimin;
 
-  double Rlapab = 2.0*sigmlo/(-1.0*Vf(p, p.Tconst, phimin));
+  double Rlapab = 2.0*sigmlo/(Vf(p,p.Tconst,0)-Vf(p, p.Tconst, phimin));
 
-  double Rtenab = Rlapab;
+  double Rtenab = 1.*Rlapab;
 
   fprintf(stderr, \
 	  "** phimin %g, cstrab %g, Rtenab %g\n", \

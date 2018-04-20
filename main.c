@@ -44,7 +44,7 @@ int main(int argc, char *argv[])
 					   p.T0*p.T0)) )
     / (2*p.lambda);
 
-  double Rlapab = 2.0*sigmlo/(-1.0*Vf(p, p.Tconst, phimin));
+  double Rlapab = 2.0*sigmlo/(Vf(p,p.Tconst,0)-Vf(p, p.Tconst, phimin));
 
   // Some things only become defined after 0th step so set to p.N to avoid nan's
   p.info_max=p.N;

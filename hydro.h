@@ -38,6 +38,10 @@ typedef struct {
   double T0;
   double Tconst;
 
+  // Constant in potential calculated
+  // s.t either V(phi_b,T=0)=0 or if TINDEP flag declared V(phi_b)=0. 
+  double V0;
+  
   // This parameter is updated each step and gives the largest lattice index
   // to be evolved at each step given that information cannot travel faster
   // than the speed of light.

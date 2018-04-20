@@ -28,7 +28,7 @@
 hydro_params get_parameters(char *infile)
 {
 
-  hydro_params parameters;
+  hydro_params p;
 
   int set_dx = 0;
   int set_dt = 0;
@@ -109,55 +109,55 @@ hydro_params get_parameters(char *infile)
 
     // Check for parameters (in order)
     if(!strcasecmp(key,"dx")) {
-      parameters.dx = strtod(value,NULL);
+      p.dx = strtod(value,NULL);
       set_dx = 1;
     }
     else if(!strcasecmp(key,"dt")) {
-      parameters.dt = strtod(value,NULL);
+      p.dt = strtod(value,NULL);
       set_dt = 1;
     }    
     else if(!strcasecmp(key,"N")) {
-      parameters.N = strtol(value,NULL,10);
+      p.N = strtol(value,NULL,10);
       set_N = 1;
     } 
     else if(!strcasecmp(key,"steps")) {
-      parameters.steps = strtol(value,NULL,10);
+      p.steps = strtol(value,NULL,10);
       set_steps = 1;
     }
     else if(!strcasecmp(key,"interval")) {
-      parameters.interval = strtol(value,NULL,10);
+      p.interval = strtol(value,NULL,10);
       set_interval = 1;
     }
     else if(!strcasecmp(key,"Cav")) {
-      parameters.Cav = strtod(value,NULL);
+      p.Cav = strtod(value,NULL);
       set_Cav = 1;
     }
     else if(!strcasecmp(key,"C")) {
-      parameters.C = strtod(value,NULL);
+      p.C = strtod(value,NULL);
       set_C = 1;
     }
     else if(!strcasecmp(key,"alpha")) {
-      parameters.alpha = strtod(value,NULL);
+      p.alpha = strtod(value,NULL);
       set_alpha = 1;
     }
     else if(!strcasecmp(key,"gamma")) {
-      parameters.gamma = strtod(value,NULL);
+      p.gamma = strtod(value,NULL);
       set_gamma = 1;
     }
     else if(!strcasecmp(key,"lambda")) {
-      parameters.lambda = strtod(value,NULL);
+      p.lambda = strtod(value,NULL);
       set_lambda = 1;
     }
     else if(!strcasecmp(key,"gstar")) {
-      parameters.gstar = strtod(value,NULL);
+      p.gstar = strtod(value,NULL);
       set_gstar = 1;
     }
     else if(!strcasecmp(key,"T0")) {
-      parameters.T0 = strtod(value,NULL);
+      p.T0 = strtod(value,NULL);
       set_T0 = 1;
     }
     else if(!strcasecmp(key,"Tconst")) {
-      parameters.Tconst = strtod(value,NULL);
+      p.Tconst = strtod(value,NULL);
       set_Tconst = 1;
     }
 
@@ -205,6 +205,20 @@ hydro_params get_parameters(char *infile)
     exit(100);
   }
 
+#ifdef TINDEP
+  p.V0=(1./(96.*p.lambda*p.lambda*p.lambda)
+	*pow(p.alpha*p.Tconst + sqrt(p.alpha*p.alpha*p.Tconst*p.Tconst
+				     - 4*(p.Tconst*p.Tconst-p.T0*p.T0)
+				     *p.lambda*p.gamma),2.)
+	*(p.alpha*p.alpha*p.Tconst*p.Tconst
+	  - 6*(p.Tconst*p.Tconst-p.T0*p.T0)*p.lambda*p.gamma
+	  + p.alpha*p.Tconst*sqrt(p.alpha*p.alpha*p.Tconst*p.Tconst
+				  - 4*(p.Tconst*p.Tconst-p.T0*p.T0)
+				  *p.lambda*p.gamma)));
+#else
+  p.V0=0.25*p.gamma*p.gamma*p.T0*p.T0*p.T0*p.T0/p.lambda;
+#endif // TINDEP
+  
   // Report what we found
   fprintf(stderr,"-- Read parameters from %s:\n"
 	  "-- dx %g, dt %g, N %d, steps %d, interval %d\n"
@@ -212,14 +226,14 @@ hydro_params get_parameters(char *infile)
 	  "-- alpha %g, gamma %g, lambda %g\n"
 	  "-- T0 %g, Tconst %g\n",
 	  infile,
-	  parameters.dx, parameters.dt, parameters.N, parameters.steps,
-	  parameters.interval,
-	  parameters.Cav, parameters.C,
-	  parameters.alpha, parameters.gamma, parameters.lambda,
-	  parameters.T0, parameters.Tconst);
+	  p.dx, p.dt, p.N, p.steps,
+	  p.interval,
+	  p.Cav, p.C,
+	  p.alpha, p.gamma, p.lambda,
+	  p.T0, p.Tconst);
 
 
-  return parameters;
+  return p;
 
 }
 
