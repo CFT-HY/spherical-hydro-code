@@ -7,6 +7,7 @@
 #include <stdio.h>
 #include <strings.h>
 #include <unistd.h>
+#include <time.h>
 
 typedef struct {
   double dx;
