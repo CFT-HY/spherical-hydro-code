@@ -120,6 +120,8 @@ void transport_Z(hydro_fields f, int **nb, hydro_params p);
 void create_1D_bubble(hydro_fields f, hydro_params p);
 double psibar(double x, double lbar);
 void create_gaussian_bubble(hydro_fields f, hydro_params p);
+void create_fluid_blob(hydro_fields f, hydro_params p);
+
 
 // output.c
 

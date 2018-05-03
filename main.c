@@ -77,8 +77,8 @@ int main(int argc, char *argv[])
   fprintf(stderr, "- Zeroed fields.\n");
 
   // initial conditions
-  create_gaussian_bubble(f, p);
-
+   create_gaussian_bubble(f, p);
+  // create_fluid_blob(f,p);
   int **nb;
 
   nb = init_nb(p);

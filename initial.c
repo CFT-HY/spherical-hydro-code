@@ -139,3 +139,38 @@ void create_gaussian_bubble(hydro_fields f, hydro_params p) {
 
   }
 }
+
+void create_fluid_blob(hydro_fields f, hydro_params p) {
+
+  double Rtenab = 5;
+
+  double T_dev = 0.9*(1.-p.Tconst);
+
+  
+  int x;
+
+  for(x = 0; x < p.N; x++) {
+    f.xe[x] = -1.0*p.xxwall + (x-0.0)*p.dx;
+    f.xc[x] = -1.0*p.xxwall + (x-0.5)*p.dx;
+
+    f.phi[x] = 0.0;
+
+    f.pifull[x] = 0.0;
+
+    f.T[x] = p.Tconst + T_dev*exp(-0.25*(f.xc[x] + p.xxwall + 0.5*p.dx)
+				  *(f.xc[x] + p.xxwall + 0.5*p.dx)
+				  /2.0/(Rtenab*Rtenab));
+
+    f.E[x] = 3.0*p.gdeg*f.T[x]*f.T[x]*f.T[x]*f.T[x]
+      + Vf(p, f.T[x], f.phi[x])
+      - f.T[x]*VTf(p, f.T[x], f.phi[x]);
+
+    // For debugging purposes
+    // fprintf(stderr,"xc = %lf fi = %lf E = %lf\n", xc[x], phi[x],E[x]);
+
+    f.Z[x] = 0.0;
+    f.v[x] = 0.0;
+
+    f.gb[x] = 1.0;
+  }
+}
