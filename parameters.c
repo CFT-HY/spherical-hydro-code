@@ -39,11 +39,15 @@ hydro_params get_parameters(char *infile)
 
   int set_Cav = 0;
   int set_C = 0;
-
+  
+  int set_phimin = 0;
+  int set_R_critical = 0;
+  int set_scale = 0;
+  
   int set_alpha = 0;
   int set_gamma = 0;
   int set_lambda = 0;
-
+  
   int set_gstar = 0;
 
   int set_T0 = 0;
@@ -136,6 +140,18 @@ hydro_params get_parameters(char *infile)
       p.C = strtod(value,NULL);
       set_C = 1;
     }
+    else if(!strcasecmp(key,"phimin")) {
+      p.phimin = strtol(value,NULL,10);
+      set_phimin = 1;
+    } 
+    else if(!strcasecmp(key,"R_critical")) {
+      p.R_critical = strtol(value,NULL,10);
+      set_R_critical = 1;
+    } 
+    else if(!strcasecmp(key,"scale")) {
+      p.scale = strtol(value,NULL,10);
+      set_scale = 1;
+    }
     else if(!strcasecmp(key,"alpha")) {
       p.alpha = strtod(value,NULL);
       set_alpha = 1;
@@ -205,6 +221,7 @@ hydro_params get_parameters(char *infile)
     exit(100);
   }
 
+  
 #ifdef TINDEP
   p.V0=(1./(96.*p.lambda*p.lambda*p.lambda)
 	*pow(p.alpha*p.Tconst + sqrt(p.alpha*p.alpha*p.Tconst*p.Tconst
@@ -218,6 +235,30 @@ hydro_params get_parameters(char *infile)
 #else
   p.V0=0.25*p.gamma*p.gamma*p.T0*p.T0*p.T0*p.T0/p.lambda;
 #endif // TINDEP
+
+  // Set bubble profile parameters:
+  p.surface_tension = (2.0*sqrt(2.0)/81.0)*(
+					    p.alpha*p.alpha*p.alpha
+					    /(p.lambda*p.lambda
+					      *sqrt(p.lambda)));
+
+
+  if(p.phimin <= 0.){
+    fprintf(stderr, "phimin not set, defaulting to broken phase value. \n");
+    p.phimin =  (p.alpha*p.Tconst
+		 + sqrt((p.alpha*p.Tconst)*(p.alpha*p.Tconst)
+			- 4.0*p.lambda*p.gamma
+			*(p.Tconst*p.Tconst - p.T0*p.T0))
+		 )/(2.0*p.lambda);
+  }
+  if(p.R_critical <= 0.){
+    fprintf(stderr, "R_critical not set, defaulting to gaussian ansatz. \n");
+    p.R_critical = 2.0*p.surface_tension/(Vf(p,p.Tconst,0.0)
+					  - Vf(p, p.Tconst, p.phimin));
+  }
+  p.R_scaled = p.scale*p.R_critical;
+
+
   
   // Report what we found
   fprintf(stderr,"-- Read parameters from %s:\n"

@@ -36,21 +36,6 @@ int main(int argc, char *argv[])
   // effective degrees of freedom gstar now an input parameter
   p.gdeg = p.gstar*M_PI*M_PI/90.0;
 
-  // Gaussian bubble parameters:
-  // needed to set info_max, gaussian bubble has largest possible crit radius
-  
-  double sigmlo = 2.0*sqrt(2.0)/81.0*p.alpha*p.alpha*p.alpha
-    /(p.lambda*p.lambda*sqrt(p.lambda));
-  
-  double phimin =  ( p.alpha*p.Tconst 
-		    + sqrt((p.alpha*p.Tconst)
-			   *(p.alpha*p.Tconst) - 
-			   4*p.lambda*p.gamma*(p.Tconst
-					   *p.Tconst -
-					   p.T0*p.T0)) )
-    / (2*p.lambda);
-
-  double Rlapab = 2.0*sigmlo/(Vf(p,p.Tconst,0)-Vf(p, p.Tconst, phimin));
 
   // Some things only become defined after 0th step so set to p.N to avoid nan's
   p.info_max=p.N;
@@ -77,7 +62,7 @@ int main(int argc, char *argv[])
   fprintf(stderr, "- Zeroed fields.\n");
 
   // initial conditions
-   create_gaussian_bubble(f, p);
+  create_gaussian_bubble(f, p);
   // create_fluid_blob(f,p);
   int **nb;
 
@@ -151,7 +136,7 @@ int main(int argc, char *argv[])
 #ifdef INFOMAX
     // Set info_max to be the largest lattice index to which information
     // of the bubble can have propogated.
-    p.info_max=(int)ceil((5.*Rlapab+t+p.dt)/p.dx);
+    p.info_max=(int)ceil((5.*p.R_scaled+t+p.dt)/p.dx);
     if(p.info_max > p.N){
       p.info_max=p.N;
     }
@@ -159,11 +144,12 @@ int main(int argc, char *argv[])
     
     // Don't write to stdout too often, and don't calculate too much
     if(step % 100 == 0)
-      fprintf(stderr,"%04d\t%6lf\t%6lf\t%6lf\t%6lf\t%6lf\t%6g\t%6g\n",
+      fprintf(stderr,"%04d\t%6lf\t%6lf\t%6lf\t%6lf\t%6lf\t%6lf\t%6g\t%6g\n",
 	      step, t,
 	      total_energy(f, nb, p), 
 	      wallpos(f, p),
 	      get_gamma_max(f, p),
+	      get_s_max(f,p),
 	      wallpos(f, p)/t,
 	      gradient_energy(f,nb,p),
 	      kinetic_energy(f,nb,p));

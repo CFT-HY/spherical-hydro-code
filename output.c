@@ -49,3 +49,31 @@ double get_gamma_max(hydro_fields f, hydro_params p) {
 
   return gmax;
 }
+
+double get_s_max(hydro_fields f, hydro_params p) {
+
+  int x;
+
+#ifdef DIMENSIONLESS
+    double smax = 0.5*p.dt*(p.C*f.phi[0]*f.phi[0]/f.T[0])*f.gb[0];
+#else
+    double smax = 0.5*p.dt*p.C*f.gb[0];
+#endif
+    double stest;
+    
+    for(x=1;x<p.N;x++) {
+#ifdef DIMENSIONLESS
+      stest = 0.5*p.dt*(p.C*f.phi[x]*f.phi[x]/f.T[x])*f.gb[x];
+#else
+      stest = 0.5*p.dt*p.C*f.gb[x];
+#endif
+      if(stest > smax) {
+	smax = stest;
+      }
+    }
+
+    if(smax > 1.0) {
+      fprintf(stderr,"Error: smax > 1.0\nsmax = %6lf \n", smax);
+    }
+    return smax;
+}

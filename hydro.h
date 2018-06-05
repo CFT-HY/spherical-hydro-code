@@ -25,6 +25,38 @@ typedef struct {
   double lcorr;
   */
 
+  // Bubble profile parameters
+
+
+  
+  // Surface tension for the bubble. (Only used for profile)
+  double surface_tension;
+
+  /** Value of phi at the center of the nucleated bubble.
+   *
+   * Read from the parameter file, if given as <=0 default to broken 
+   * phase value.
+   */
+  double phimin;
+
+  /** Critical radius of the bubble.
+   *
+   * Read from the parameter file, if given as <=0 default to:
+   * 
+   * R_c= -2\sigma/V(\phi_b,T_N)
+   *
+   */
+  double R_critical;
+
+  // Scale factor for bubble radius
+  double scale;
+  
+  /** Scaled version of the critical radius.
+   *
+   * Used to stop bubbles from collapsing when necessary.
+   */
+  double R_scaled;
+  
   // The following parameters are calculated
   double xxwall;
 
@@ -127,6 +159,7 @@ void create_fluid_blob(hydro_fields f, hydro_params p);
 
 double wallpos(hydro_fields f, hydro_params p);
 double get_gamma_max(hydro_fields f, hydro_params p);
+double get_s_max(hydro_fields f, hydro_params p);
 
 // parameters.c
 

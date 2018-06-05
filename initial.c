@@ -85,31 +85,14 @@ double psibar(double x, double lbar) {
  */
 void create_gaussian_bubble(hydro_fields f, hydro_params p) {
   
-
-  double sigmlo = 2.0*sqrt(2.0)/81.0*p.alpha*p.alpha*p.alpha
-    /(p.lambda*p.lambda*sqrt(p.lambda));
-
   fprintf(stderr, \
 	  "** Initial conditions magic:\n" \
-	  "** sigmlo %g\n", sigmlo);
+	  "** sigmlo %g\n", p.surface_tension);
   
-  double phimin =  ( p.alpha*p.Tconst 
-		    + sqrt((p.alpha*p.Tconst)
-			   *(p.alpha*p.Tconst) - 
-			   4*p.lambda*p.gamma*(p.Tconst
-					   *p.Tconst -
-					   p.T0*p.T0)) )
-    / (2*p.lambda);
-
-  double cstrab = 1.0*phimin;
-
-  double Rlapab = 2.0*sigmlo/(Vf(p,p.Tconst,0)-Vf(p, p.Tconst, phimin));
-
-  double Rtenab = 1.*Rlapab;
 
   fprintf(stderr, \
-	  "** phimin %g, cstrab %g, Rtenab %g\n", \
-	  phimin, cstrab, Rtenab);
+	  "** phimin %g, R_critical %g, R_scaled %g\n", \
+	  p.phimin, p.R_critical, p.R_scaled);
 
   int x;
 
@@ -117,9 +100,9 @@ void create_gaussian_bubble(hydro_fields f, hydro_params p) {
     f.xe[x] = -1.0*p.xxwall + (x-0.0)*p.dx;
     f.xc[x] = -1.0*p.xxwall + (x-0.5)*p.dx;
 
-    f.phi[x] = cstrab*exp(-1.0*(f.xc[x] + p.xxwall + 0.5*p.dx)
+    f.phi[x] = p.phimin*exp(-1.0*(f.xc[x] + p.xxwall + 0.5*p.dx)
 			*(f.xc[x] + p.xxwall + 0.5*p.dx)
-			/2.0/(Rtenab*Rtenab) );
+			/2.0/(p.R_scaled*p.R_scaled) );
 
     f.pifull[x] = 0.0;
 
@@ -140,26 +123,29 @@ void create_gaussian_bubble(hydro_fields f, hydro_params p) {
   }
 }
 
+/* void create_fluid_blob(...)
+ *
+ * Create spherical gaussian blob of fluid energy density, but all of
+ * phi in broken phase.
+ */
 void create_fluid_blob(hydro_fields f, hydro_params p) {
-
-  double Rtenab = 5;
 
   double T_dev = 0.9*(1.-p.Tconst);
 
-  
   int x;
 
   for(x = 0; x < p.N; x++) {
     f.xe[x] = -1.0*p.xxwall + (x-0.0)*p.dx;
     f.xc[x] = -1.0*p.xxwall + (x-0.5)*p.dx;
 
-    f.phi[x] = 0.0;
-
+    // f.phi[x] = 0.0;
+    f.phi[x]=p.phimin;
+    
     f.pifull[x] = 0.0;
 
     f.T[x] = p.Tconst + T_dev*exp(-0.25*(f.xc[x] + p.xxwall + 0.5*p.dx)
 				  *(f.xc[x] + p.xxwall + 0.5*p.dx)
-				  /2.0/(Rtenab*Rtenab));
+				  /2.0/(p.R_scaled*p.R_scaled));
 
     f.E[x] = 3.0*p.gdeg*f.T[x]*f.T[x]*f.T[x]*f.T[x]
       + Vf(p, f.T[x], f.phi[x])
