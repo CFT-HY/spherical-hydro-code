@@ -50,6 +50,25 @@ double get_gamma_max(hydro_fields f, hydro_params p) {
   return gmax;
 }
 
+double get_T_min(hydro_fields f, hydro_params p) {
+
+  int x;
+
+  double Tmin = f.T[0];
+  double Ttest;
+
+  for(x=1;x<p.N;x++) {
+    Ttest = f.T[x];
+    if(Ttest < Tmin) {
+      Tmin = Ttest;
+    }
+  }
+
+  return Tmin;
+}
+
+
+
 double get_s_max(hydro_fields f, hydro_params p) {
 
   int x;

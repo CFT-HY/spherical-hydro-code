@@ -160,6 +160,7 @@ void create_fluid_blob(hydro_fields f, hydro_params p);
 double wallpos(hydro_fields f, hydro_params p);
 double get_gamma_max(hydro_fields f, hydro_params p);
 double get_s_max(hydro_fields f, hydro_params p);
+double get_T_min(hydro_fields f, hydro_params p);
 
 // parameters.c
 
