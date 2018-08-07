@@ -72,15 +72,22 @@ typedef struct {
   double Tconst;
 
   // Constant in potential calculated
-  // s.t either V(phi_b,T=0)=0 or if TINDEP flag declared V(phi_b)=0. 
+  // s.t V(phi_b,T=0)=0. 
   double V0;
+
+
   
   // This parameter is updated each step and gives the largest lattice index
   // to be evolved at each step given that information cannot travel faster
   // than the speed of light.
   // Set to be the mainimum of p.N and int(ceil((5.*Rlapab+t+p.dt)/p.dx))
   // if INFOMAX is defined - otherwise just p.N
-  int info_max;  
+  int info_max;
+
+#ifdef BAG
+  // Broken phase value of phi in the bag model.
+  double phi_0;
+#endif //BAG
   
 } hydro_params;
 

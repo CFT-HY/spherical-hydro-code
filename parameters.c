@@ -141,15 +141,15 @@ hydro_params get_parameters(char *infile)
       set_C = 1;
     }
     else if(!strcasecmp(key,"phimin")) {
-      p.phimin = strtol(value,NULL,10);
+      p.phimin = strtod(value,NULL);
       set_phimin = 1;
     } 
     else if(!strcasecmp(key,"R_critical")) {
-      p.R_critical = strtol(value,NULL,10);
+      p.R_critical = strtod(value,NULL);
       set_R_critical = 1;
     } 
     else if(!strcasecmp(key,"scale")) {
-      p.scale = strtol(value,NULL,10);
+      p.scale = strtod(value,NULL);
       set_scale = 1;
     }
     else if(!strcasecmp(key,"alpha")) {
@@ -222,34 +222,40 @@ hydro_params get_parameters(char *infile)
   }
 
   
-#ifdef TINDEP
-  p.V0=(1./(96.*p.lambda*p.lambda*p.lambda)
-	*pow(p.alpha*p.Tconst + sqrt(p.alpha*p.alpha*p.Tconst*p.Tconst
-				     - 4*(p.Tconst*p.Tconst-p.T0*p.T0)
-				     *p.lambda*p.gamma),2.)
-	*(p.alpha*p.alpha*p.Tconst*p.Tconst
-	  - 6*(p.Tconst*p.Tconst-p.T0*p.T0)*p.lambda*p.gamma
-	  + p.alpha*p.Tconst*sqrt(p.alpha*p.alpha*p.Tconst*p.Tconst
-				  - 4*(p.Tconst*p.Tconst-p.T0*p.T0)
-				  *p.lambda*p.gamma)));
+#ifdef BAG
+  p.V0 = (1./(96.*p.lambda*p.lambda*p.lambda)
+	 *(p.alpha + sqrt(p.alpha*p.alpha - 4.*p.gamma*p.lambda))
+	 *(p.alpha + sqrt(p.alpha*p.alpha - 4.*p.gamma*p.lambda))
+	 *(-6*p.gamma*p.lambda
+	   + p.alpha*(p.alpha + sqrt(p.alpha*p.alpha - 4.*p.gamma*p.lambda))));
+  
+  p.phi_0 = (p.alpha + sqrt(p.alpha*p.alpha - 4.*p.gamma*p.lambda))/(2.*p.lambda);
 #else
-  p.V0=0.25*p.gamma*p.gamma*p.T0*p.T0*p.T0*p.T0/p.lambda;
-#endif // TINDEP
+  p.V0 = 0.25*p.gamma*p.gamma*p.T0*p.T0*p.T0*p.T0/p.lambda;
+#endif // BAG
 
   // Set bubble profile parameters:
-  p.surface_tension = (2.0*sqrt(2.0)/81.0)*(
-					    p.alpha*p.alpha*p.alpha
-					    /(p.lambda*p.lambda
-					      *sqrt(p.lambda)));
-
+#ifdef BAG
+  p.surface_tension = (pow(p.alpha*(p.alpha + sqrt(p.alpha*p.alpha
+						  - 4.*p.gamma*p.lambda))
+			   - 2*p.gamma*p.lambda, 3/2.)
+		       /(24.*p.lambda*p.lambda*sqrt(p.lambda)));
+#else
+  p.surface_tension = (p.alpha*p.alpha*p.alpha/(p.lambda*p.lambda*sqrt(p.lambda))
+		       *(2.0*sqrt(2.0)/81.0));
+#endif // BAG
 
   if(p.phimin <= 0.){
     fprintf(stderr, "phimin not set, defaulting to broken phase value. \n");
+#ifdef BAG
+    p.phimin = p.phi_0;
+#else
     p.phimin =  (p.alpha*p.Tconst
 		 + sqrt((p.alpha*p.Tconst)*(p.alpha*p.Tconst)
 			- 4.0*p.lambda*p.gamma
 			*(p.Tconst*p.Tconst - p.T0*p.T0))
 		 )/(2.0*p.lambda);
+#endif // BAG
   }
   if(p.R_critical <= 0.){
     fprintf(stderr, "R_critical not set, defaulting to gaussian ansatz. \n");

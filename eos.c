@@ -13,14 +13,16 @@ void find_Ta(hydro_fields f, hydro_params p) {
   double Tfix;
 
   for(x=0; x<p.info_max; x++) {
-#ifdef TINDEP
+#ifdef BAG
     // Second term in power is just the potential,
     // should we just create an array here?
     f.T[x]=pow((f.E[x]/f.gb[x]
-	       - (0.5*p.gamma*(p.Tconst*p.Tconst - p.T0*p.T0)*f.phi[x]*f.phi[x]
-		  - p.alpha*p.Tconst*f.phi[x]*f.phi[x]*f.phi[x]/3.0
-		  + 0.25*p.lambda*f.phi[x]*f.phi[x]*f.phi[x]*f.phi[x]
-		  + p.V0))/(3.*p.gdeg) , 0.25);
+	       - ( 0.5*p.gamma*f.phi[x]*f.phi[x]
+		   - p.alpha*f.phi[x]*f.phi[x]*f.phi[x]/3.0
+		   + 0.25*p.lambda*f.phi[x]*f.phi[x]*f.phi[x]*f.phi[x]
+		   + p.V0))
+	       /(3.*(p.gdeg + p.V0*f.phi[x]*f.phi[x]*(2*f.phi[x]/p.phi_0 - 3.)
+		     /(p.phi_0*p.phi_0))) , 0.25);
 #else
     /*
      * NaN's happen when Tfix goes negative,
@@ -36,7 +38,7 @@ void find_Ta(hydro_fields f, hydro_params p) {
     //      Tfix = 0.0;
 
     f.T[x] = sqrt(1.0/6.0/p.gdeg * (0.5*p.gamma*f.phi[x]*f.phi[x] + sqrt(Tfix)));
-#endif // TINDEP
+#endif // BAG
   }
 }
 
