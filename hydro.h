@@ -16,7 +16,11 @@ typedef struct {
   int steps;
   int interval;
 
-  double Cav;
+  // Artificial viscosity coefficients from W&M.
+  double k1;
+  double k2;
+  double k3;
+  
   double C;
 
   /*
@@ -98,6 +102,7 @@ typedef struct {
   double *xe;
   double *xc;
   double *T;
+  double *U;
   double *kappa;
   double *phiold;
   double *p;

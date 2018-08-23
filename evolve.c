@@ -140,9 +140,11 @@ void evolve_hydro(hydro_fields f, int **nb, hydro_params p) {
   double *gbv = (double *)malloc(p.N*sizeof(double));
 
   double *Q = (double *)malloc(p.N*sizeof(double));
-  
-  double gpi, dv, gv, inner, s;
 
+  double *Udiv = (double *)malloc(p.N*sizeof(double));
+  
+  double gpi, gv, inner, s;
+  double Umin, Umax, UdivMin, UdivAvg, deltaU, C;
 
   // phi lives inside zones, Z lives on zone boundaries
   // phi is half a timestep ahead of Z (being zonal)
@@ -204,17 +206,6 @@ void evolve_hydro(hydro_fields f, int **nb, hydro_params p) {
     // first term is coupling to scalar field, second is potential
 #endif
 
-    dv = f.v[x] - f.v[nb[x][1]];
-
-    // D term deleted in the following four lines
-    if (dv < 0)
-      Q[x] = p.Cav*f.E[x]*dv*dv;
-    else
-      Q[x] = 0.0;
-
-    // Artificial viscosity term
-    f.E[x] = f.E[x] - p.dt*Q[x]*f.gb[x]*dv/p.dx;
-
   }
 
 
@@ -224,17 +215,17 @@ void evolve_hydro(hydro_fields f, int **nb, hydro_params p) {
   for(x = 0; x < p.info_max; x++) {
 
     // Q term related to artificial viscosity; otherwise W&M eq (2.103)
-    f.Z[x] = f.Z[x] - p.dt*(f.p[nb[x][0]]- f.p[x] 
-			    + Q[nb[x][0]] - Q[x])/p.dx;
+    f.Z[x] = f.Z[x] - p.dt*(f.p[nb[x][0]]- f.p[x])/p.dx;
 
     // update velocity v; denominator is W&M eq (2.85)
     // but note grid is Eulerian and D=0
-    // then gv is the four-velocity (2.84)
-    // (what we call kappa they call sigma, ish?)
-    gv = 2.0*f.Z[x] / (f.kappa[x]*(f.E[x] + f.E[nb[x][0]]) );
+    // then U is the four-velocity (2.84)
+    // (what we call kappa*E they call sigma)
+    f.U[x] = 2.0*f.Z[x] / (f.kappa[x]*f.E[x]
+			   + f.kappa[nb[x][0]]*f.E[nb[x][0]]) ;
 
     // three velocity
-    f.v[x] = gv/sqrt(1.0 + gv*gv);
+    f.v[x] = f.U[x]/sqrt(1.0 + f.U[x]*f.U[x]);
   }
 
 
@@ -243,7 +234,34 @@ void evolve_hydro(hydro_fields f, int **nb, hydro_params p) {
   f.v[0] = 0.0;
 
 
-  // Original comment: "Obtain boost factor gb and pressure work on boost"
+  // Wilson and Mathews AV goes here. Section 2.4.7
+
+  
+  
+  // Find minimum monotonic derivative of U 
+  for(x = 0; x < p.info_max; x++) {
+    
+    Umin = fminf(f.U[nb[x][0]],fminf(f.U[x],f.U[nb[x][1]]));
+    Umax = fmaxf(f.U[nb[x][0]],fmaxf(f.U[x],f.U[nb[x][1]]));
+
+    UdivMin = fminf(Umax - f.U[x],f.U[x] - Umin)/p.dx;
+    // Apply monotonicity
+    if((f.U[nb[x][0]] - f.U[x])*(f.U[x] - f.U[nb[x][1]]) < 0){
+      UdivMin = 0;
+    }
+
+    UdivAvg = 0.5*(f.U[nb[x][1]] - f.U[nb[x][0]])/p.dx;
+
+    if(abs(UdivAvg)>0){
+      Udiv[x] = UdivAvg*fminf(1.0,UdivMin/abs(UdivAvg));
+    }
+    else{
+      Udiv[x] = 0;
+    }
+  }
+
+  // Obtain boost factor gb and change in four-velocity deltaU,
+  // and finally artificial viscous stress Q.
   for(x = 0; x < p.info_max; x++) {
     gbold[x] = f.gb[x];
 
@@ -256,6 +274,46 @@ void evolve_hydro(hydro_fields f, int **nb, hydro_params p) {
     // instead this uses the arithmetic mean (cf W&M eq 2.88)
     f.gb[x] = sqrt(1.0 + inner*inner);
 
+    // This is W&M eq (2.75) is this meant to be p.dx or p.dt? See section 3.6.
+    // Change in four-velocity deltaU.
+    deltaU = (f.U[nb[x][1]] - f.U[x]
+	      - 0.5*p.dx*(Udiv[x] + Udiv[nb[x][1]]))/f.gb[x];
+
+    // Apply monotonicity, restrict deltaU negative...
+    if(deltaU*(f.U[nb[x][1]] - f.U[x]) < 0){
+      deltaU = fminf(0,deltaU);
+    }
+    
+    // Should really use speed of sound rather than sqrt(1/3.) ...
+    //Q[x] = f.kappa[x]*f.E[x]*deltaU*(p.k1*deltaU - p.k2*sqrt(1/3.));
+    Q[x] = f.kappa[x]*f.E[x]*deltaU*(0.5*(f.kappa[x]+1)*deltaU
+				     - p.k2*sqrt(1/3.));
+    
+
+    
+    // Energy loss term C - why isn't this sigma instead of sigmabar
+    // and v[x] instead of 0.5*(v[x] + v[nb[x][1]])
+    C = (0.25*p.k3*(f.kappa[x]*f.E[x]
+		    + f.kappa[nb[x][0]]*f.E[nb[x][0]])*deltaU/f.gb[x]
+	 *abs(f.v[x] + f.v[nb[x][1]]));
+
+    // Update internal energy due to artificial viscosity.
+
+    f.E[x] = f.E[x] - (Q[x] - C)*p.dt*(f.U[nb[x][1]] - f.U[x])/p.dx;
+
+    
+  }
+
+  // Update momentum density due to artificial viscosity.
+
+  for(x = 0; x < p.info_max; x++) {
+    f.Z[x] = f.Z[x] - p.dt*(Q[x] - Q[nb[x][0]])/p.dx;
+  }
+
+  // Original comment: "Obtain boost factor gb and pressure work on boost"
+
+  for(x = 0; x < p.info_max; x++) {
+  
     // This is W&M eq (2.89), poor man's way of doing the power
     s = (f.kappa[x] - 1)*(f.gb[x] - gbold[x])/(f.gb[x] + gbold[x]);
     // sort of E*exp(-2.0*s)
@@ -263,7 +321,8 @@ void evolve_hydro(hydro_fields f, int **nb, hydro_params p) {
 
   }
 
-
+    
+  
   // Pressure work on divergence
   // Original comment: "Like CW, use time-averaged  gb,  but new  v."
   for(x = 0; x < p.info_max; x++) {

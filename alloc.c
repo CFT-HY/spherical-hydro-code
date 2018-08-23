@@ -14,6 +14,7 @@ void alloc_fields(hydro_fields *f, hydro_params p) {
   f->phi = (double *) malloc(p.N*sizeof(double));
   f->pifull = (double *) malloc(p.N*sizeof(double));
   f->T = (double *) malloc(p.N*sizeof(double));
+  f->U = (double *) malloc(p.N*sizeof(double));
   f->E = (double *) malloc(p.N*sizeof(double));
   f->Z = (double *) malloc(p.N*sizeof(double));
   f->v = (double *) malloc(p.N*sizeof(double));
@@ -50,6 +51,7 @@ void zero_fields(hydro_fields f, hydro_params p) {
     f.phi[x] = 0.0000;
     f.pifull[x] = 0.0000;
     f.T[x] = 0.0000;
+    f.U[x] = 0.0000;
     f.E[x] = 0.0000;
     f.Z[x] = 0.0000;
     f.v[x] = 0.0000;
@@ -69,6 +71,7 @@ void free_fields(hydro_fields *f) {
   free(f->phi);
   free(f->pifull);
   free(f->phiold);
+  free(f->U);
   free(f->T);
   free(f->E);
   free(f->Z);
