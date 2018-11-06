@@ -16,13 +16,20 @@ void find_Ta(hydro_fields f, hydro_params p) {
 #ifdef BAG
     // Second term in power is just the potential,
     // should we just create an array here?
-    f.T[x]=pow((f.E[x]/f.gb[x]
+    Tfix = (f.E[x]/f.gb[x]
 	       - ( 0.5*p.gamma*f.phi[x]*f.phi[x]
 		   - p.alpha*f.phi[x]*f.phi[x]*f.phi[x]/3.0
 		   + 0.25*p.lambda*f.phi[x]*f.phi[x]*f.phi[x]*f.phi[x]
 		   + p.V0))
 	       /(3.*(p.gdeg + p.V0*f.phi[x]*f.phi[x]*(2*f.phi[x]/p.phi_0 - 3.)
-		     /(p.phi_0*p.phi_0))) , 0.25);
+		     /(p.phi_0*p.phi_0)));
+    if(Tfix < 0){
+      fprintf(stderr,"Tfix -ve at (%d) \n"
+	      "Tfix = %f \n W = %f \n phi = %f \n E=%f \n",
+	      x,Tfix,f.gb[x],f.phi[x],f.E[x]);
+    }
+    
+    f.T[x]=pow(Tfix , 0.25);
 #else
     /*
      * NaN's happen when Tfix goes negative,
