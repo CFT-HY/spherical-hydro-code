@@ -105,6 +105,9 @@ int main(int argc, char *argv[])
       fwrite(f.v, sizeof(double), p.N, phi_fh);
       fwrite(f.phi, sizeof(double), p.N, phi_fh);
       fwrite(f.T, sizeof(double), p.N, phi_fh);
+#ifdef WITH_E
+      fwrite(f.E, sizeof(double), p.N, phi_fh);
+#endif //WITH_E
     }
       
     // Do field step

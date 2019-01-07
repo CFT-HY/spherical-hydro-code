@@ -35,7 +35,13 @@ void donor_E(hydro_fields f, int **nb, hydro_params p) {
 
   for(x = 0; x < p.info_max; x++)
     f.E[x] = f.E[x] - s*(F[x] - F[nb[x][1]])/(f.xc[x]*f.xc[x]);
+  
 
+  //E[0] does not get updated (zone centred, formally at r=0)
+  // - implement dE/dr = 0 at origin. MBH 25.11.18
+  f.E[0] = f.E[1];
+  
+  
   free(F);
 
 }
@@ -117,6 +123,10 @@ void transport_E(hydro_fields f, int **nb, hydro_params p) {
   for(x = 0; x < p.info_max; x++)
     f.E[x] = f.E[x] - s*(F[x] - F[nb[x][1]])/(f.xc[x]*f.xc[x]);
 
+  //E[0] does not get updated (zone centred, formally at r=0)
+  // - implement dE/dr = 0 at origin. MBH 25.11.18
+  f.E[0] = f.E[1];
+  
   free(delta);
   free(F);
 }
