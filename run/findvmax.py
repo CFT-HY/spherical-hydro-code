@@ -32,3 +32,7 @@ def findvmax(filename):
     RadiusDividedByTime=xmax/t
 
     return vmax, RadiusDividedByTime
+
+if __name__=='__main__':
+    vmax,vw=findvmax(sys.argv[1])
+    print(vmax,vw)
