@@ -1,13 +1,23 @@
-/* transport.c
+/** @file transport.c
  *
- * Do advection. Two versions, depending on whether the
- * field being advected lives on lattice sites or between them.
+ * This file contains the functions that perform advection. 
+ *
+ * We have two versions, depending on whether the field being advected
+ * lives on lattice sites or between them.
+ *
+ * Currently we use simple donor cell advection. We may need to look
+ * into fancier advection methods to avoid getting strong shocks.
  */
 #include "hydro.h"
 
-// straight from fortran
 
-// advect zone quantities (ie state variable, eg E)
+/** Donor cell advection for `f.E`.
+ *
+ *
+ * Simple donor cell i.e the value of `f.E` at the boundary is taken
+ * to be the same as the value in the body of the cell. It may be more
+ * consistent to swap to piecewise-linear advection.
+ */
 void donor_E(hydro_fields f, int **nb, hydro_params p) {
 
   double s = p.dt/p.dx;
@@ -15,7 +25,7 @@ void donor_E(hydro_fields f, int **nb, hydro_params p) {
   int x;
 
   // Flux field
-  double *F = (double *) malloc(p.N*sizeof(double));
+  double *F = (double *) malloc(p.L*sizeof(double));
   // (Slow: see comments about this in eos.c)
 
 
@@ -48,8 +58,15 @@ void donor_E(hydro_fields f, int **nb, hydro_params p) {
 
 
 
-
-// straight from fortran
+/** Donor cell advection for `f.Z`.
+ *
+ * 
+ * Simple donor cell i.e the value of `f.Z` at the boundary is taken
+ * to be the same as the value in the body of the cell. It may be more
+ * consistent to swap to piecewise-linear advection.
+ *
+ *
+ */
 void donor_Z(hydro_fields f, int **nb, hydro_params p) {
 
   double s = p.dt/p.dx;
@@ -57,7 +74,7 @@ void donor_Z(hydro_fields f, int **nb, hydro_params p) {
   double vc;
   int x;
 
-  double *F = (double *)malloc(p.N*sizeof(double));
+  double *F = (double *)malloc(p.L*sizeof(double));
 
   for(x=0; x<p.info_max; x++) {
     vc = 0.5*(f.v[nb[x][1]] + f.v[x]);
@@ -81,16 +98,15 @@ void donor_Z(hydro_fields f, int **nb, hydro_params p) {
 
 
 
-/*
- * Fancier transport - van Leer.
+/** Advection for `f.E` using Van Leer.
+ *
  */
-
-void transport_E(hydro_fields f, int **nb, hydro_params p) {
+void van_leer_E(hydro_fields f, int **nb, hydro_params p) {
 
   int x;
 
-  double *F = (double *)malloc(p.N*sizeof(double));
-  double *delta = (double *)malloc(p.N*sizeof(double));
+  double *F = (double *)malloc(p.L*sizeof(double));
+  double *delta = (double *)malloc(p.L*sizeof(double));
 
   double s = p.dt/p.dx;
   
@@ -137,13 +153,15 @@ void transport_E(hydro_fields f, int **nb, hydro_params p) {
 
 
 
-
-void transport_Z(hydro_fields f, int **nb, hydro_params p) {
+/** Advection for `f.Z` using Van Leer.
+ *
+ */
+void van_leer_Z(hydro_fields f, int **nb, hydro_params p) {
 
   int x;
 
-  double *F = (double *)malloc(p.N*sizeof(double));
-  double *delta = (double *)malloc(p.N*sizeof(double));
+  double *F = (double *)malloc(p.L*sizeof(double));
+  double *delta = (double *)malloc(p.L*sizeof(double));
 
   double s = p.dt/p.dx;
   

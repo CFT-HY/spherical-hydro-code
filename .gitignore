@@ -1,3 +1,5 @@
 *.o
 *\~
 run/hydro
+*.o
+*.txt

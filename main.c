@@ -37,8 +37,8 @@ int main(int argc, char *argv[])
   p.gdeg = p.gstar*M_PI*M_PI/90.0;
 
 
-  // Some things only become defined after 0th step so set to p.N to avoid nan's
-  p.info_max=p.N;
+  // Some things only become defined after 0th step so set to p.L to avoid nan's
+  p.info_max=p.L;
 
   
   // time iterate
@@ -92,7 +92,7 @@ int main(int argc, char *argv[])
 
 
   // Record how many lattice sites in output file, to keep self contained
-  fwrite(&p.N, sizeof(int), 1, phi_fh);
+  fwrite(&p.L, sizeof(int), 1, phi_fh);
 
 
   for(step = 0; step < p.steps; step++) {
@@ -101,12 +101,12 @@ int main(int argc, char *argv[])
     // in principle don't need to do it every time step
     if(step % p.interval == 0) {
       fwrite(&t, sizeof(double), 1, phi_fh);
-      fwrite(f.xc, sizeof(double), p.N, phi_fh);
-      fwrite(f.v, sizeof(double), p.N, phi_fh);
-      fwrite(f.phi, sizeof(double), p.N, phi_fh);
-      fwrite(f.T, sizeof(double), p.N, phi_fh);
+      fwrite(f.xc, sizeof(double), p.L, phi_fh);
+      fwrite(f.v, sizeof(double), p.L, phi_fh);
+      fwrite(f.phi, sizeof(double), p.L, phi_fh);
+      fwrite(f.T, sizeof(double), p.L, phi_fh);
 #ifdef WITH_E
-      fwrite(f.E, sizeof(double), p.N, phi_fh);
+      fwrite(f.E, sizeof(double), p.L, phi_fh);
 #endif //WITH_E
     }
       
@@ -117,8 +117,8 @@ int main(int argc, char *argv[])
     // Advection of state variables
     timer2=clock();
 #ifdef VANLEER
-    transport_E(f,nb,p);
-    transport_Z(f,nb,p);
+    van_leer_E(f,nb,p);
+    van_leer_Z(f,nb,p);
 #else
     donor_E(f, nb, p);
     donor_Z(f, nb, p);
@@ -140,8 +140,8 @@ int main(int argc, char *argv[])
     // Set info_max to be the largest lattice index to which information
     // of the bubble can have propogated.
     p.info_max=(int)ceil((5.*p.R_scaled+t+p.dt)/p.dx);
-    if(p.info_max > p.N){
-      p.info_max=p.N;
+    if(p.info_max > p.L){
+      p.info_max=p.L;
     }
 #endif //INFOMAX
     

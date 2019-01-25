@@ -1,4 +1,4 @@
-/* evolve.c
+/** @file evolve.c
  *
  * Everything to do with evolving fields and fluids with the
  * equations of motion.
@@ -6,28 +6,37 @@
 #include "hydro.h"
 
 
-// straight from fortran
+/** Infer conjugate momentum half a timestep previously to scalar field on 
+ * current timestep (necessary for leapfrog). 
+ * 
+ * Straight from fortran.
+ */
 void evolve_backstep(hydro_fields f, int **nb, hydro_params p) {
 
   int x;
 
-  for(x = 0; x < p.N; x++)
-    f.pi[x] = f.pifull[x] - 0.5*p.dt/(f.xc[x]*f.xc[x]*p.dx*p.dx)
+  for(x = 0; x < p.L; x++)
+    f.pi[x] = f.pi_future[x] - 0.5*p.dt/(f.xc[x]*f.xc[x]*p.dx*p.dx)
       * (f.xe[x]*f.xe[x]*(f.phi[nb[x][0]] - f.phi[x]) 
 	 - f.xe[nb[x][1]]*f.xe[nb[x][1]]*(f.phi[x] - f.phi[nb[x][1]]))
       + 0.125*(p.dt/p.dx/f.xc[x])*(p.dt/p.dx/f.xc[x])
-      * (f.xe[x]*f.xe[x]*(f.pifull[nb[x][0]] - f.pifull[x]) 
-	 - f.xe[nb[x][1]]*f.xe[nb[x][1]]*(f.pifull[x] - f.pifull[nb[x][1]]))
-      + 0.5*p.dt*Vdf(p, f.T[x], f.phi[x] - 0.25*p.dt*f.pifull[x]);
+      * (f.xe[x]*f.xe[x]*(f.pi_future[nb[x][0]] - f.pi_future[x]) 
+	 - f.xe[nb[x][1]]*f.xe[nb[x][1]]*(f.pi_future[x] - f.pi_future[nb[x][1]]))
+      + 0.5*p.dt*Vdf(p, f.T[x], f.phi[x] - 0.25*p.dt*f.pi_future[x]);
 
 }
 
 
-// straight from fortran, except set v = 0 explicitly rather than in wrap
+/** Evolve the scalar field forward one timestep.
+ *
+ * Uses leapfrog and Crank-Nicolson method to perform the update.
+ * 
+ * Straight from fortran, except set v = 0 explicitly rather than in wrap
+ */
 void evolve_field(hydro_fields f, int **nb, hydro_params p) {
   
   // Slow and not strictly necessary, see comments in eos.c
-  double *Vdold = (double *)malloc(p.N*sizeof(double));
+  double *Vdold = (double *)malloc(p.L*sizeof(double));
 
   int x;
 
@@ -42,63 +51,69 @@ void evolve_field(hydro_fields f, int **nb, hydro_params p) {
 
     // first-order viscosity term
 #ifdef DIMENSIONLESS
-    s = -0.5*p.dt*(p.C*f.phi[x]*f.phi[x]/f.T[x])*f.gb[x];
+    s = -0.5*p.dt*(p.C*f.phi[x]*f.phi[x]/f.T[x])*f.W[x];
 #else
-    s = -0.5*p.dt*p.C*f.gb[x];
+    s = -0.5*p.dt*p.C*f.W[x];
 #endif
 
 
 #ifdef DIMENSIONLESS
     // Evolve momentum, badly
-     f.pi[x] = ( (1+s)*f.pi[x]
-	      + p.dt*( (f.xe[x]*f.xe[x]*(f.phi[nb[x][0]] - f.phi[x])
-		      - f.xe[nb[x][1]]*f.xe[nb[x][1]]
-		      *(f.phi[x] - f.phi[nb[x][1]]))
-		     /(f.xc[x]*f.xc[x]*p.dx*p.dx) 
-		       - Vdold[x] - 0.5*(p.C*f.phi[x]*f.phi[x]/f.T[x])*f.gb[x]
-		     *(f.v[nb[x][1]]*(f.phi[x]-f.phi[nb[x][1]])
-		       + f.v[x]*(f.phi[nb[x][0]] - f.phi[x]))/p.dx
-		     ))/(1-s);
+    f.pi[x] = ( (1+s)*f.pi[x]
+		+ p.dt*( (f.xe[x]*f.xe[x]*(f.phi[nb[x][0]] - f.phi[x])
+			  - f.xe[nb[x][1]]*f.xe[nb[x][1]]
+			  *(f.phi[x] - f.phi[nb[x][1]]))
+			 /(f.xc[x]*f.xc[x]*p.dx*p.dx) 
+			 - Vdold[x] - 0.5*(p.C*f.phi[x]*f.phi[x]/f.T[x])*f.W[x]
+			 *(f.v[nb[x][1]]*(f.phi[x]-f.phi[nb[x][1]])
+			   + f.v[x]*(f.phi[nb[x][0]] - f.phi[x]))/p.dx
+			 ))/(1-s);
 #else
     // Evolve momentum, badly
-     f.pi[x] = ( (1+s)*f.pi[x]
-	      + p.dt*( (f.xe[x]*f.xe[x]*(f.phi[nb[x][0]] - f.phi[x])
-		      - f.xe[nb[x][1]]*f.xe[nb[x][1]]
-		      *(f.phi[x] - f.phi[nb[x][1]]))
-		     /(f.xc[x]*f.xc[x]*p.dx*p.dx) 
-		       - Vdold[x] - 0.5*p.C*f.gb[x]
-		     *(f.v[nb[x][1]]*(f.phi[x]-f.phi[nb[x][1]])
-		       + f.v[x]*(f.phi[nb[x][0]] - f.phi[x]))/p.dx
-		     ))/(1-s);
+    f.pi[x] = ( (1+s)*f.pi[x]
+		+ p.dt*( (f.xe[x]*f.xe[x]*(f.phi[nb[x][0]] - f.phi[x])
+			  - f.xe[nb[x][1]]*f.xe[nb[x][1]]
+			  *(f.phi[x] - f.phi[nb[x][1]]))
+			 /(f.xc[x]*f.xc[x]*p.dx*p.dx) 
+			 - Vdold[x] - 0.5*p.C*f.W[x]
+			 *(f.v[nb[x][1]]*(f.phi[x]-f.phi[nb[x][1]])
+			   + f.v[x]*(f.phi[nb[x][0]] - f.phi[x]))/p.dx
+			 ))/(1-s);
 #endif
 
-     /******************* ALTERNATIVELY: ******************
-    // first order term 
+    /******************* ALTERNATIVELY: ******************
+     // first order term 
     f.pi[x] = (1+s)*f.pi[x]/(1-s);
 
 #ifdef DIMENSIONLESS
-    // gradient term
-    f.pi[x] = f.pi[x] - 0.5*p.dt*(p.C*f.phi[x]*f.phi[x]/f.T[x])*f.gb[x]*(f.v[nb[x][1]]*(f.phi[x]-f.phi[nb[x][1]]) 
+// gradient term
+    f.pi[x] = f.pi[x] - 0.5*p.dt*(p.C*f.phi[x]*f.phi[x]/f.T[x])*f.W[x]*(f.v[nb[x][1]]*(f.phi[x]-f.phi[nb[x][1]]) 
 					      + f.v[x]*(f.phi[nb[x][0]] - f.phi[x]))/p.dx;
 #else
-    // gradient term
-    f.pi[x] = f.pi[x] - 0.5*p.dt*p.C*f.gb[x]*(f.v[nb[x][1]]*(f.phi[x]-f.phi[nb[x][1]]) 
+// gradient term
+    f.pi[x] = f.pi[x] - 0.5*p.dt*p.C*f.W[x]*(f.v[nb[x][1]]*(f.phi[x]-f.phi[nb[x][1]]) 
 					      + f.v[x]*(f.phi[nb[x][0]] - f.phi[x]))/p.dx;
 #endif
 
-    // splitting like this *seems* to conserve energy better than the original scheme above
+// splitting like this *seems* to conserve energy better than the original scheme above
 
-    // vanilla scalar field gradient and potential terms but notice funky centred derivative
+// vanilla scalar field gradient and potential terms but notice funky centred derivative
     f.pi[x] = f.pi[x] + p.dt*((f.xe[x]*f.xe[x]*(f.phi[nb[x][0]] 
 						- f.phi[x]) 
 			  - f.xe[nb[x][1]]*f.xe[nb[x][1]]*(f.phi[x] 
 							   - f.phi[nb[x][1]]))
 			 /(f.xc[x]*f.xc[x]*p.dx*p.dx)
 			- Vdold[x]);
-     *******************************************************/	    
+    *******************************************************/	    
 
-    // pifull is (1.5*pi - 0.5*piold), not sure why
-    f.pifull[x] = piold + 1.5*(f.pi[x] - piold);
+    /* In the leapfrog/Verlet method, pi lives half a timestep behind
+     * phi. Evolving by an additional half-interval between the new and
+     * old pi's gives an approximation to the value of pi on the same
+     * timestep as phi. This is useful for outputting energies, etc., but
+     * is not used in the evolution code.
+     */
+
+    f.pi_future[x] = piold + 1.5*(f.pi[x] - piold);
  
   }
 
@@ -114,34 +129,49 @@ void evolve_field(hydro_fields f, int **nb, hydro_params p) {
 
 
 
-/* evolve_hydro(...)
+/** Evolve the hydro forward one step except for transport.
  *
- * Straight from fortran. Original comment:
+ * This follows chapters 2 and 3 in Wilson and Mathews, though in a different
+ * order.
+ * Update is performed in the following order within the function:
+ * -# Update \f$ E\f$ and \f$ Z \f$ with Field-fluid interaction terms 
+ *    (potential and dissapitve term)
+ * -# Update \f$ Z \f$ with pressure acceleration
+ * -# Update covariant 4 velocity spatial terms \f$ U_i \f$.
+ * -# Update contravariant 3 velocity \f$ V^i \f$.
+ * -# Update Lorentz factor \f$ W \f$.
+ * -# Update \f$ E \f$ with PdV work terms.
  *
- *   --  Does hydro except transport.  E  and  Z evolved.  v  and gb
+ * Grid velocity is 0, lapse vector 0 and flat space.
+ *
+ * Basically straight from fortran. Original comment:
+ *
+ *   --  Does hydro except transport.  E  and  Z evolved.  v  and W
  *       obtained.  Uses artificial viscosity  Q,  adjusted with  Cav.
+ *
  *   --  The order chosen is not unique, but is what I used in
  *       dissertation.  Should experiment with different orders,
  *       especially with position of field-fluid interaction,
  *       now placed first (otherwise order is from CW).
  *
  */
+
 void evolve_hydro(hydro_fields f, int **nb, hydro_params p) {
 
   int x;
   
-  double *Vdmid = (double *)malloc(p.N*sizeof(double));
-  double *gbold = (double *)malloc(p.N*sizeof(double));
+  double *Vdmid = (double *)malloc(p.L*sizeof(double));
+  double *Wold = (double *)malloc(p.L*sizeof(double));
   
-  double *phiav = (double *)malloc(p.N*sizeof(double));
-  double *dxphi = (double *)malloc(p.N*sizeof(double));
-  double *phimid = (double *)malloc(p.N*sizeof(double));  
+  double *phiav = (double *)malloc(p.L*sizeof(double));
+  double *dxphi = (double *)malloc(p.L*sizeof(double));
+  double *phimid = (double *)malloc(p.L*sizeof(double));  
 
-  double *gbv = (double *)malloc(p.N*sizeof(double));
+  double *Wv = (double *)malloc(p.L*sizeof(double));
 
-  double *Q = (double *)malloc(p.N*sizeof(double));
+  double *Q = (double *)malloc(p.L*sizeof(double));
   
-  double gpi, dv, gv, inner, s;
+  double gpi, dv, U, inner, s;
 
 
   // phi lives inside zones, Z lives on zone boundaries
@@ -168,7 +198,7 @@ void evolve_hydro(hydro_fields f, int **nb, hydro_params p) {
    
 #ifdef DIMENSIONLESS
     // evolve Z (eq 10 of 9512202)
-    f.Z[x] = f.Z[x] - p.dt*0.5*((p.C*phimid[x]*phimid[x]/f.T[x])*(f.gb[x] + f.gb[nb[x][0]]) \
+    f.Z[x] = f.Z[x] - p.dt*0.5*((p.C*phimid[x]*phimid[x]/f.T[x])*(f.W[x] + f.W[nb[x][0]]) \
 				// eta times boundary centred gamma
 				*(0.5*(f.pi[x] + f.pi[nb[x][0]]) 
 				   + f.v[x]*dxphi[x] )			\
@@ -177,7 +207,7 @@ void evolve_hydro(hydro_fields f, int **nb, hydro_params p) {
                                 //  SPAT'Y recentred potential times grad(phi)
 #else
     // evolve Z (eq 10 of 9512202)
-    f.Z[x] = f.Z[x] - p.dt*0.5*(p.C*(f.gb[x] + f.gb[nb[x][0]]) \
+    f.Z[x] = f.Z[x] - p.dt*0.5*(p.C*(f.W[x] + f.W[nb[x][0]]) \
 				// eta times boundary centred gamma
 				*(0.5*(f.pi[x] + f.pi[nb[x][0]]) 
 				   + f.v[x]*dxphi[x] )			\
@@ -189,7 +219,7 @@ void evolve_hydro(hydro_fields f, int **nb, hydro_params p) {
 
     // zone centred gamma times (already zone centred) pi
     // plus v*grad(phi) which is all zone centred
-    gpi = f.gb[x]*(f.pi[x] + 0.5*(f.v[nb[x][1]]*dxphi[nb[x][1]] 
+    gpi = f.W[x]*(f.pi[x] + 0.5*(f.v[nb[x][1]]*dxphi[nb[x][1]] 
 				  + f.v[x]*dxphi[x]));
     // in above, could change nb[x][1] to nb[x][0] from fortran
     // for both v and dxphi
@@ -213,7 +243,7 @@ void evolve_hydro(hydro_fields f, int **nb, hydro_params p) {
       Q[x] = 0.0;
 
     // Artificial viscosity term
-    f.E[x] = f.E[x] - p.dt*Q[x]*f.gb[x]*dv/p.dx;
+    f.E[x] = f.E[x] - p.dt*Q[x]*f.W[x]*dv/p.dx;
 
   }
 
@@ -229,12 +259,12 @@ void evolve_hydro(hydro_fields f, int **nb, hydro_params p) {
 
     // update velocity v; denominator is W&M eq (2.85)
     // but note grid is Eulerian and D=0
-    // then gv is the four-velocity (2.84)
+    // then U is the four-velocity (2.84)
     // (what we call kappa they call sigma, ish?)
-    gv = 2.0*f.Z[x] / (f.kappa[x]*(f.E[x] + f.E[nb[x][0]]) );
+    U = 2.0*f.Z[x] / (f.kappa[x]*(f.E[x] + f.E[nb[x][0]]) );
 
     // three velocity
-    f.v[x] = gv/sqrt(1.0 + gv*gv);
+    f.v[x] = U/sqrt(1.0 + U*U);
   }
 
 
@@ -243,9 +273,9 @@ void evolve_hydro(hydro_fields f, int **nb, hydro_params p) {
   f.v[0] = 0.0;
 
 
-  // Original comment: "Obtain boost factor gb and pressure work on boost"
+  // Original comment: "Obtain boost factor W and pressure work on boost"
   for(x = 0; x < p.info_max; x++) {
-    gbold[x] = f.gb[x];
+    Wold[x] = f.W[x];
 
     // Calculate new zone-centred boost factor
     // this is just a repeat of what we did above...
@@ -254,10 +284,10 @@ void evolve_hydro(hydro_fields f, int **nb, hydro_params p) {
     // inner*inner should equal U^2 + U[nb[x][1]]^2
     // to give the zone centred gamma factor
     // instead this uses the arithmetic mean (cf W&M eq 2.88)
-    f.gb[x] = sqrt(1.0 + inner*inner);
+    f.W[x] = sqrt(1.0 + inner*inner);
 
     // This is W&M eq (2.89), poor man's way of doing the power
-    s = (f.kappa[x] - 1)*(f.gb[x] - gbold[x])/(f.gb[x] + gbold[x]);
+    s = (f.kappa[x] - 1)*(f.W[x] - Wold[x])/(f.W[x] + Wold[x]);
     // sort of E*exp(-2.0*s)
     f.E[x] = f.E[x]*(1-s)/(1+s);
 
@@ -265,36 +295,36 @@ void evolve_hydro(hydro_fields f, int **nb, hydro_params p) {
 
 
   // Pressure work on divergence
-  // Original comment: "Like CW, use time-averaged  gb,  but new  v."
+  // Original comment: "Like CW, use time-averaged  W,  but new  v."
   for(x = 0; x < p.info_max; x++) {
 
     // Velocity times area (boundary coord squared)
     //times poor man's volume gamma
-    gbv[x] = f.v[x]*f.xe[x]*f.xe[x]
-      *(f.gb[x] + f.gb[nb[x][0]])/2.0;
+    Wv[x] = f.v[x]*f.xe[x]*f.xe[x]
+      *(f.W[x] + f.W[nb[x][0]])/2.0;
     // this is W*V, we calculate
   
-      // previously (why gbold is here, no idea):
-      //      *(gbold[x] + gb[x] + gb[nb[x][0]] + gb[nb[x][0]])/4.0;
+      // previously (why Wold is here, no idea):
+      //      *(Wold[x] + W[x] + W[nb[x][0]] + W[nb[x][0]])/4.0;
 
   }
 
 
   // Reflective BC's wrap
-  gbv[0] = 0.0;
+  Wv[0] = 0.0;
 
   // (grad w)/dx
   for(x = 0; x < p.info_max; x++) {
 
     // W&M (2.92) and (2.93) combined: divergence
-    s = (gbv[x] - gbv[nb[x][1]])/p.dx;
-    // divide by zone volume times zone centred boost (previously gb[x] + gbold[x], not sure why)
+    s = (Wv[x] - Wv[nb[x][1]])/p.dx;
+    // divide by zone volume times zone centred boost (previously W[x] + Wold[x], not sure why)
     s = s/(f.xc[x]*f.xc[x]);
 
     // by this stage s should have contributions from inside (2.91) and (2.93)
     // here we do the kappa multiplication and divide by 2 in preparation for the poor man's exponential
     // we also divide by the common zone centred gamma factor
-    s =  s*(f.kappa[x] - 1.0) * p.dt/(2.0*f.gb[x]);
+    s =  s*(f.kappa[x] - 1.0) * p.dt/(2.0*f.W[x]);
 
     // smells like W&M eq (2.93)
     // similar to E*exp(-2.0*s);
@@ -304,10 +334,10 @@ void evolve_hydro(hydro_fields f, int **nb, hydro_params p) {
 
   // Clean up memory. Surely we don't need all these temporary arrays?
   free(Vdmid);
-  free(gbold);
+  free(Wold);
   free(phiav);
   free(dxphi);
   free(phimid);
-  free(gbv);
+  free(Wv);
   free(Q);
 }

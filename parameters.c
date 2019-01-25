@@ -1,29 +1,28 @@
-/* parameters.c
+/** @file parameters.c
  *
- * Load parameters from stdin, in form "key value".
+ * Load parameters from infile, in form "key value".
  */
 #include "hydro.h"
 
 
-/* hydro_params get_parameters()
+/** Mostly boilerplate code for parsing lines of the form "key value" 
+ * from a file.
  *
- * Mostly boilerplate code for parsing lines of the form "key value" 
- * from a file (currently stdin).
+ * This was previously done through call-by-reference, but the
+ * parameters struct (defined in hydro.h) makes the calls a lot
+ * neater, even if what is being read in is a little bit more opaque
+ * here.
  *
- * I previously did this call-by-reference, but the parameters struct
- * (defined in hydro.h) makes the calls a lot neater, even if what is
- * being read in is a little bit more opaque here.
- *
- * For clarity, I try to keep the order in which variables are initialised
- * and parsed the same as for the struct. This helps keep this messy
- * repetitive code as tidy as possible.
+ * For clarity, we try to keep the order in which variables are
+ * initialised and parsed the same as for the struct. This helps keep
+ * this messy repetitive code as tidy as possible.
  *
  * Note, empty lines and lines where the first non-space character is
  * '#' are not parsed.
  *
- * A significant outstanding issue is the limited line length due to our
- * naive use of fgets, but this is unlikely to cause trouble
- * with the sort of parameters we are using.
+ * A significant outstanding issue is the limited line length due to
+ * our naive use of fgets, but this is unlikely to cause trouble with
+ * the sort of parameters we are using.
  */
 hydro_params get_parameters(char *infile)
 {
@@ -33,7 +32,7 @@ hydro_params get_parameters(char *infile)
   int set_dx = 0;
   int set_dt = 0;
  
-  int set_N = 0;
+  int set_L = 0;
   int set_steps = 0;
   int set_interval = 0;
 
@@ -120,9 +119,9 @@ hydro_params get_parameters(char *infile)
       p.dt = strtod(value,NULL);
       set_dt = 1;
     }    
-    else if(!strcasecmp(key,"N")) {
-      p.N = strtol(value,NULL,10);
-      set_N = 1;
+    else if(!strcasecmp(key,"L")) {
+      p.L = strtol(value,NULL,10);
+      set_L = 1;
     } 
     else if(!strcasecmp(key,"steps")) {
       p.steps = strtol(value,NULL,10);
@@ -186,8 +185,8 @@ hydro_params get_parameters(char *infile)
   } else if(!set_dt) {
     fprintf(stderr, "Did not set parameter \'dt\'\n");
     exit(100);
-  } else if(!set_N) {
-    fprintf(stderr, "Did not set parameter \'N\'\n");
+  } else if(!set_L) {
+    fprintf(stderr, "Did not set parameter \'L\'\n");
     exit(100);
   } else if(!set_steps) {
     fprintf(stderr, "Did not set parameter \'steps\'\n");
@@ -223,15 +222,15 @@ hydro_params get_parameters(char *infile)
 
   
 #ifdef BAG
-  p.V0 = (1./(96.*p.lambda*p.lambda*p.lambda)
-	 *(p.alpha + sqrt(p.alpha*p.alpha - 4.*p.gamma*p.lambda))
-	 *(p.alpha + sqrt(p.alpha*p.alpha - 4.*p.gamma*p.lambda))
-	 *(-6*p.gamma*p.lambda
-	   + p.alpha*(p.alpha + sqrt(p.alpha*p.alpha - 4.*p.gamma*p.lambda))));
   
   p.phi_0 = (p.alpha + sqrt(p.alpha*p.alpha - 4.*p.gamma*p.lambda))/(2.*p.lambda);
+
+  p.V0 = (0.5*p.gamma*p.phi_0*p.phi_0
+	   - p.alpha*p.phi_0*p.phi_0*p.phi_0/3.
+	   + 0.25*p.lambda*p.phi_0*p.phi_0*p.phi_0*p.phi_0);
+  
 #else
-  p.V0 = 0.25*p.gamma*p.gamma*p.T0*p.T0*p.T0*p.T0/p.lambda;
+  p.V0 = -0.25*p.gamma*p.gamma*p.T0*p.T0*p.T0*p.T0/p.lambda;
 #endif // BAG
 
   // Set bubble profile parameters:
@@ -268,12 +267,12 @@ hydro_params get_parameters(char *infile)
   
   // Report what we found
   fprintf(stderr,"-- Read parameters from %s:\n"
-	  "-- dx %g, dt %g, N %d, steps %d, interval %d\n"
+	  "-- dx %g, dt %g, L %d, steps %d, interval %d\n"
 	  "-- Cav %g, C %g,\n"
 	  "-- alpha %g, gamma %g, lambda %g\n"
 	  "-- T0 %g, Tconst %g\n",
 	  infile,
-	  p.dx, p.dt, p.N, p.steps,
+	  p.dx, p.dt, p.L, p.steps,
 	  p.interval,
 	  p.Cav, p.C,
 	  p.alpha, p.gamma, p.lambda,
