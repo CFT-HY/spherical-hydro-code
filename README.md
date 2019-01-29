@@ -7,9 +7,27 @@ This and 3D version of this code used in:
 https://arxiv.org/abs/1511.04527
 https://arxiv.org/abs/1704.05871
 
+# Usage
+
+Usage: hydro <parameter file> [optional output file name]
+
+## Input files
+
+There are three default input files provided. One is for the `BAG`
+model (see below) with dimensionful damping (see below), which is located at
+`spherical-hydro-code/run/BAG/dimensionful/input-test-new`.
+
+There are two for the default EIKR model (see below). One is using
+dimensionless damping (see below) and is located at
+`spherical-hydro-code/run/EIKR/dimensionless/input-test-new`.
+There is another one using dimensionful damping located at
+`spherical-hydro-code/run/EIKR/dimensionful/input-test-new`.
+There are additional old input files which can be converted to into
+the new format in `spherical-hydro-code/run/EIKR/dimension*/old-files/`
+
 ## The model 
 
-Original 
+Original (EIKR)
 
 Under normal compliation the potential is
 \f[ V_B(\phi, T) = \frac{1}{2} \gamma(T^2 - T_0^2)\phi^2
@@ -163,7 +181,6 @@ appears to have good energy conservation.
 -# Update \f$ E \f$ with PdV work terms [evolve_hydro()]
 -# Advection of \f$E\f$ and \f$ Z \f$ [advect_E() & advect_Z()]
 -# Find temperature again [find_Ta()]
-
 
 ## Compilation
 

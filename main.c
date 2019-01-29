@@ -1,4 +1,4 @@
-/* main.c
+/** @file main.c
  * 
  * Execution entrypoint.
  */
