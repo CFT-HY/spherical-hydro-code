@@ -7,11 +7,7 @@
 
 int main(int argc, char *argv[])
 {
-  clock_t timer1, timer2;
-  double main_time=0.;
-  double advection_time=0;
   
-  timer1=clock();
   
   fprintf(stderr,"Spherically symmetric hydro port\n");
 
@@ -115,7 +111,6 @@ int main(int argc, char *argv[])
 
 #ifndef SCALAR
     // Advection of state variables
-    timer2=clock();
 #ifdef VANLEER
     van_leer_E(f,nb,p);
     van_leer_Z(f,nb,p);
@@ -123,7 +118,6 @@ int main(int argc, char *argv[])
     donor_E(f, nb, p);
     donor_Z(f, nb, p);
 #endif //VANLEER
-    advection_time+=(double)(clock()-timer2)/CLOCKS_PER_SEC;
     // Calculate EOS
     eq_of_state(f, p);
 
@@ -168,10 +162,6 @@ int main(int argc, char *argv[])
   free_nb(nb, p);
   free_fields(&f);
 
-  main_time+=(double)(clock()-timer1)/CLOCKS_PER_SEC;
-
-  fprintf(stderr,"Time in main: %f s\n Time in advection %f s\n",
-	  main_time, advection_time);
   
   return 0;
 }

@@ -218,8 +218,10 @@ hydro_params get_parameters(char *infile)
   } else if(!set_Tconst) {
     fprintf(stderr, "Did not set parameter \'Tconst\'\n");
     exit(100);
+  } else if(!set_scale) {
+    fprintf(stderr, "Did not set parameter \'scale\'\n");
+    exit(100);
   }
-
   
 #ifdef BAG
   
@@ -244,7 +246,7 @@ hydro_params get_parameters(char *infile)
 		       *(2.0*sqrt(2.0)/81.0));
 #endif // BAG
 
-  if(p.phimin <= 0.){
+  if(p.phimin <= 0. || !set_phimin){
     fprintf(stderr, "phimin not set, defaulting to broken phase value. \n");
 #ifdef BAG
     p.phimin = p.phi_0;
@@ -256,7 +258,7 @@ hydro_params get_parameters(char *infile)
 		 )/(2.0*p.lambda);
 #endif // BAG
   }
-  if(p.R_critical <= 0.){
+  if(p.R_critical <= 0. || !set_R_critical){
     fprintf(stderr, "R_critical not set, defaulting to gaussian ansatz. \n");
     p.R_critical = 2.0*p.surface_tension/(Vf(p,p.Tconst,0.0)
 					  - Vf(p, p.Tconst, p.phimin));

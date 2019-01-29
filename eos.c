@@ -121,12 +121,12 @@ void eq_of_state(hydro_fields f, hydro_params p) {
   Vpot(p, f.T, f.phi, Vnew);
 
   for(x = 0; x < p.info_max; x++) {
-    /*
+    
     if(f.E[x] < tolE*f.W[x]*3.0*p.gdeg*f.T[x]*f.T[x]*f.T[x]*f.T[x]) {
       fprintf(stderr,"E getting dangerously small due to -ve V cont.\n");
       exit(100);
     }
-    */
+    
     
     f.p[x] = p.gdeg*f.T[x]*f.T[x]*f.T[x]*f.T[x] - Vnew[x];
     f.kappa[x] = 1.0 + f.W[x]*f.p[x]/f.E[x];

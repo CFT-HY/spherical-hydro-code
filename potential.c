@@ -16,36 +16,50 @@
  *
  * Likewise Vdpot() computes and stores in a supplied array the derivative of
  * the potential wrt \f$ \phi \f$ at all sites.
- */
-#include "hydro.h"
-
-
-/** Potential given \f$ \phi \f$ and \f$ T \f$.
  *
- * Returns the potential \f$ V(\phi,T) \f$ for a given \f$ T \f$ and
- * \f$ \phi \f$.
+ * The various potential functions and derivatives are:
  *
  * \f[ V(\phi,T) = \frac{1}{2} \gamma(T^2 - T_0^2)\phi^2 -
  * \frac{1}{3}\alpha T \phi^3 + \frac{1}{4}\lambda\phi^4  - V_0 \text.  \f]
+ *
+ * \f[ \dfrac{\partial V(\phi,T)}{\partial \phi} = \gamma(T^2 -
+ * T_0^2)\phi - \alpha T \phi^2 + \lambda\phi^3\text.  \f]
+ *
+ * \f[ \dfrac{\partial V(\phi,T)}{\partial T} =
+ *     \gamma T \phi^2 - \frac{1}{3}\alpha \phi^3 \text.
+ * \f]
+ *
+ * \f[ \dfrac{\partial^2 V(\phi,T)}{\partial T^2} = \gamma \phi^2 \text.  \f]
  *
  * For bag model
  *
  * \f[ V(\phi,T) = \frac{1}{2}\gamma \phi^2 - \frac{1}{3}\alpha \phi^3 -
  * \frac{1}{4} \lambda \phi^4 - (a(\phi) - a_0) T^4 - V_0 \text.  \f]
+ *
+ * \f[ \dfrac{\partial V(\phi,T)}{\partial \phi} 
+ *     = \gamma \phi - \alpha \phi^2 + \lambda \phi^4 
+ *        - \dfrac{\partial a(\phi)}{\partial \phi}
+ * \f]
+ *
+ * \f[ \dfrac{\partial V(\phi,T)}{\partial T} = -4 (a(\phi) - a_0)T^3 \f]
+ *
+ * \f[ \dfrac{\partial^2 V(\phi,T)}{\partial T^2} = -12 (a(\phi) - a_0)T^2 \f]
+ *
+ */
+#include "hydro.h"
+
+#ifndef BAG
+/** Potential given \f$ \phi \f$ and \f$ T \f$.
+ *
+ * Returns the potential \f$ V(\phi,T) \f$ for a given \f$ T \f$ and
+ * \f$ \phi \f$.
+ *
  */
 double Vf(hydro_params p, double T, double this_phi) {
-#ifdef BAG
-  return 0.5*p.gamma*this_phi*this_phi
-    - p.alpha*this_phi*this_phi*this_phi/3.0
-    + 0.25*p.lambda*this_phi*this_phi*this_phi*this_phi
-    - p.V0*this_phi*this_phi/(p.phi_0*p.phi_0)
-    *(3.-2.*this_phi/p.phi_0)*T*T*T*T - p.V0;
-#else
   return  0.5*p.gamma*(T*T - p.T0*p.T0)*this_phi*this_phi
     - p.alpha*T*this_phi*this_phi*this_phi/3.0
     + 0.25*p.lambda*this_phi*this_phi*this_phi*this_phi
     - p.V0;
-#endif // BAG
 }
 
 /** First derivative of potential wrt \f$ \phi \f$ for given \f$ T \f$
@@ -55,28 +69,11 @@ double Vf(hydro_params p, double T, double this_phi) {
  * V(\phi,T)}{\partial \phi} \f$ for a given \f$ T \f$ and \f$ \phi
  * \f$.
  *
- * \f[ \dfrac{\partial V(\phi,T)}{\partial \phi} = \gamma(T^2 -
- * T_0^2)\phi - \alpha T \phi^2 + \lambda\phi^3\text.  \f]
- *
- * For bag model
- *
- * \f[ \dfrac{\partial V(\phi,T)}{\partial \phi} 
- *     = \gamma \phi - \alpha \phi^2 + \lambda \phi^4 
- *        - \dfrac{\partial a(\phi)}{\partial \phi}
- * \f]
  */
 double Vdf(hydro_params p, double T, double this_phi) {
-#ifdef BAG
-  return p.gamma*this_phi
-    - p.alpha*this_phi*this_phi
-    + p.lambda*this_phi*this_phi*this_phi
-    - p.V0*this_phi/(p.phi_0*p.phi_0)
-    *(6.-6.*this_phi/p.phi_0)*T*T*T*T;
-#else
   return p.gamma*(T*T - p.T0*p.T0)*this_phi
     - p.alpha*T*this_phi*this_phi
     + p.lambda*this_phi*this_phi*this_phi;
-#endif // BAG
 }
 
 /** First derivative of potential wrt \f$ T \f$ for given \f$ T \f$ and
@@ -85,21 +82,10 @@ double Vdf(hydro_params p, double T, double this_phi) {
  * Returns the derivative of the potential \f$ \dfrac{\partial
  * V(\phi,T)}{\partial T} \f$ for a given \f$ T \f$ and \f$ \phi \f$.
  *
- * \f[ V(\phi,T) = \gamma T \phi^2 - \frac{1}{3}\alpha \phi^3 \text.
- * \f]
- *
- * For bag model
- *
- * \f[ \dfrac{\partial V(\phi,T)}{\partial T} = -4 (a(\phi) - a_0)T^3 \f]
  */
 double VTf(hydro_params p, double T, double this_phi) {
-#ifdef BAG
-  return -4.*p.V0*this_phi*this_phi/(p.phi_0*p.phi_0)
-    *(3.-2.*this_phi/p.phi_0)*T*T*T;
-#else
   return p.gamma*T*this_phi*this_phi 
     - p.alpha*this_phi*this_phi*this_phi/3.0;
-#endif // BAG
 }
 
 
@@ -110,20 +96,39 @@ double VTf(hydro_params p, double T, double this_phi) {
  * \dfrac{\partial^2 V(\phi,T)}{\partial T^2} \f$ for a given \f$ T
  * \f$ and \f$ \phi \f$.
  *
- * \f[ V(\phi,T) = \gamma \phi^2 \text.  \f]
- *
- * For bag model
- *
- * \f[ \dfrac{\partial V(\phi,T)}{\partial T} = -12 (a(\phi) - a_0)T^2 \f]
  */
 double VTTf(hydro_params p, double T, double this_phi) {
-#ifdef BAG
+  return p.gamma*this_phi*this_phi;
+}
+
+#else
+
+double Vf(hydro_params p, double T, double this_phi) {
+  return 0.5*p.gamma*this_phi*this_phi
+    - p.alpha*this_phi*this_phi*this_phi/3.0
+    + 0.25*p.lambda*this_phi*this_phi*this_phi*this_phi
+    - p.V0*this_phi*this_phi/(p.phi_0*p.phi_0)
+    *(3.-2.*this_phi/p.phi_0)*T*T*T*T - p.V0;
+}
+
+double Vdf(hydro_params p, double T, double this_phi) {
+  return p.gamma*this_phi
+    - p.alpha*this_phi*this_phi
+    + p.lambda*this_phi*this_phi*this_phi
+    - p.V0*this_phi/(p.phi_0*p.phi_0)
+    *(6.-6.*this_phi/p.phi_0)*T*T*T*T;
+}
+
+double VTf(hydro_params p, double T, double this_phi) {
+  return -4.*p.V0*this_phi*this_phi/(p.phi_0*p.phi_0)
+    *(3.-2.*this_phi/p.phi_0)*T*T*T;
+}
+
+double VTTf(hydro_params p, double T, double this_phi) {
   return -12.*p.V0*this_phi*this_phi/(p.phi_0*p.phi_0)
     *(3.-2.*this_phi/p.phi_0)*T*T;
-#else
-  return p.gamma*this_phi*this_phi;
-#endif // BAG
 }
+#endif // !BAG
 
 
 /** Calculate potential for all sites and populate `Vprecalc`.
