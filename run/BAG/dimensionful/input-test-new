@@ -17,7 +17,7 @@ lambda 0.0731762745781
 # Not used in BAG
 T0 0.70710678118654757
 
-# Not used in BAG
+# Initial temperature
 Tconst 0.25045964
 
 #Initial bubble parameters
