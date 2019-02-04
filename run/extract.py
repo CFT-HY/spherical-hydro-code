@@ -44,7 +44,7 @@ def main():
 
 
 
-    except ValueError, e:
+    except ValueError as e:
         sys.stderr.write('Error: %s\n' % str(e))
         sys.stderr.write('All optional parameters must be numbers!\n')
         sys.exit(1)
@@ -67,7 +67,7 @@ def main():
 
     # Read and output length
     L_value = array.array('i')
-    L_value.read(fh,1)
+    L_value.fromfile(fh,1)
     L = L_value.tolist()[0]
     sys.stderr.write('L=%d\n' % L)
 
@@ -83,13 +83,13 @@ def main():
         E_values = array.array('d')
 
     try:
-        t_value.read(fh, 1)
-        x_values.read(fh, L)
-        vel_values.read(fh, L)
-        phi_values.read(fh, L)
-        temp_values.read(fh, L)
+        t_value.fromfile(fh, 1)
+        x_values.fromfile(fh, L)
+        vel_values.fromfile(fh, L)
+        phi_values.fromfile(fh, L)
+        temp_values.fromfile(fh, L)
         if with_E:
-            E_values.read(fh, L)
+            E_values.fromfile(fh, L)
     except EOFError:
         sys.stderr.write('Can\'t even read a single record!\n')
         sys.exit(100)
@@ -129,13 +129,13 @@ def main():
 
 
             try:
-                t_value.read(fh, 1)
-                x_values.read(fh, L)
-                vel_values.read(fh, L)
-                phi_values.read(fh, L)
-                temp_values.read(fh, L)
+                t_value.fromfile(fh, 1)
+                x_values.fromfile(fh, L)
+                vel_values.fromfile(fh, L)
+                phi_values.fromfile(fh, L)
+                temp_values.fromfile(fh, L)
                 if with_E:
-                    E_values.read(fh, L)
+                    E_values.fromfile(fh, L)
             except EOFError:
                 sys.stderr.write('Run out of file trying to read ' +
                                  'record %d\n' % i)
@@ -154,18 +154,22 @@ def main():
 
             ofile = open(prefix+'data-extracted.%05d.txt' % i,'w')
             
-            #write time in first line, then write lattice
-            #x position, velocity and phi in each succesive line
+            # write time in first line, then write lattice
+            # x position, velocity and phi in each successive line
             ofile.write('%g\n' %(t))
             for l in range(0, len(x)):
                 if with_E:
-                    ofile.write('%g %g %g %g %g\n' % (x[l], vel[l], phi[l], temp[l], E[l]))
+                    ofile.write('%g %g %g %g %g\n'
+                                % (x[l], vel[l], phi[l], temp[l], E[l]))
                 else:
-                    ofile.write('%g %g %g %g \n' % (x[l], vel[l], phi[l], temp[l]))
+                    ofile.write('%g %g %g %g \n'
+                                % (x[l], vel[l], phi[l], temp[l]))
                 
             ofile.close()
 
-            sys.stderr.write('Saved ASCII data to: '+prefix+'data-extracted.%05d.txt\n'
+            sys.stderr.write('Saved ASCII data to: '
+                             + prefix
+                             + 'data-extracted.%05d.txt\n'
                              % i)
 			
             i = i + 1
