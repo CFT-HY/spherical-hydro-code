@@ -1,4 +1,4 @@
-/* main.c
+/** @file main.c
  * 
  * Execution entrypoint.
  */
@@ -7,6 +7,8 @@
 
 int main(int argc, char *argv[])
 {
+  
+  
   fprintf(stderr,"Spherically symmetric hydro port\n");
 
   // Note that this is when main.c was rebuilt, not the whole thing!
@@ -31,6 +33,10 @@ int main(int argc, char *argv[])
   p.gdeg = p.gstar*M_PI*M_PI/90.0;
 
 
+  // Some things only become defined after 0th step so set to p.L to avoid nan's
+  p.info_max=p.L;
+
+  
   // time iterate
   int step;
   double t = 0.0;
@@ -53,7 +59,7 @@ int main(int argc, char *argv[])
 
   // initial conditions
   create_gaussian_bubble(f, p);
-
+  // create_fluid_blob(f,p);
   int **nb;
 
   nb = init_nb(p);
@@ -82,7 +88,7 @@ int main(int argc, char *argv[])
 
 
   // Record how many lattice sites in output file, to keep self contained
-  fwrite(&p.N, sizeof(int), 1, phi_fh);
+  fwrite(&p.L, sizeof(int), 1, phi_fh);
 
 
   for(step = 0; step < p.steps; step++) {
@@ -91,21 +97,27 @@ int main(int argc, char *argv[])
     // in principle don't need to do it every time step
     if(step % p.interval == 0) {
       fwrite(&t, sizeof(double), 1, phi_fh);
-      fwrite(f.xc, sizeof(double), p.N, phi_fh);
-      fwrite(f.v, sizeof(double), p.N, phi_fh);
-      fwrite(f.phi, sizeof(double), p.N, phi_fh);
-      fwrite(f.T, sizeof(double), p.N, phi_fh);
+      fwrite(f.xc, sizeof(double), p.L, phi_fh);
+      fwrite(f.v, sizeof(double), p.L, phi_fh);
+      fwrite(f.phi, sizeof(double), p.L, phi_fh);
+      fwrite(f.T, sizeof(double), p.L, phi_fh);
+#ifdef WITH_E
+      fwrite(f.E, sizeof(double), p.L, phi_fh);
+#endif //WITH_E
     }
-    
-
+      
     // Do field step
     evolve_field(f, nb, p);
 
 #ifndef SCALAR
     // Advection of state variables
+#ifdef VANLEER
+    van_leer_E(f,nb,p);
+    van_leer_Z(f,nb,p);
+#else
     donor_E(f, nb, p);
     donor_Z(f, nb, p);
-
+#endif //VANLEER
     // Calculate EOS
     eq_of_state(f, p);
 
@@ -118,13 +130,24 @@ int main(int argc, char *argv[])
 
     t += p.dt;
 
+#ifdef INFOMAX
+    // Set info_max to be the largest lattice index to which information
+    // of the bubble can have propogated.
+    p.info_max=(int)ceil((5.*p.R_scaled+t+p.dt)/p.dx);
+    if(p.info_max > p.L){
+      p.info_max=p.L;
+    }
+#endif //INFOMAX
+    
     // Don't write to stdout too often, and don't calculate too much
     if(step % 100 == 0)
-      fprintf(stderr,"%04d\t%6lf\t%6lf\t%6lf\t%6lf\t%6lf\t%6g\t%6g\n",
+      fprintf(stderr,"%04d\t%6lf\t%6lf\t%6lf\t%6lf\t%6lf\t%6lf\t%6lf\t%6g\t%6g\n",
 	      step, t,
 	      total_energy(f, nb, p), 
 	      wallpos(f, p),
 	      get_gamma_max(f, p),
+	      get_s_max(f,p),
+	      get_T_min(f,p),
 	      wallpos(f, p)/t,
 	      gradient_energy(f,nb,p),
 	      kinetic_energy(f,nb,p));
@@ -138,6 +161,7 @@ int main(int argc, char *argv[])
   // Clean up memory
   free_nb(nb, p);
   free_fields(&f);
+
   
   return 0;
 }

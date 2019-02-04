@@ -3,7 +3,9 @@ CC := gcc
 
 # -DDIMENSIONLESS enables the dimensionless coupling version
 # It's always possible to use -DSCALAR to disable the fluid
-CFLAGS := -O3 -DDIMENSIONLESS
+# Compiler flag -DBAG switches to BAG model.
+# -DVANLEER switches to Van Leer advection instead of donor cell.
+CFLAGS := -O3 -DBAG
 
 
 LIBS := -lm

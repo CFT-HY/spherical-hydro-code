@@ -1,127 +1,76 @@
-/* initial.c
+/** @file initial.c
  *
  * Initial conditions for hydro evolution.
+ *
+ *
+ * Bubbles are generally nucleated as blobs of scalar field with the 
+ * Gaussian ansatz. The value of the field at the centre of the blob is
+ * is the broken-phase value of the scalar field,
+ * \f[
+ *  \phi_\text{min} = \frac{\alpha T_N + \sqrt{(\alpha T_N)^2 
+ *                                      - 4 \lambda\gamma (T_N^2 - T_0^2)}}
+ *                         {2\lambda}
+ * \f]
+ * 
+ * The surface tension is
+ * \f[
+ *  \sigma = \frac{2\sqrt{2}}{81} \frac{\alpha^3}{\lambda^{5/2}}
+ * \f]
+ *
+ * In the BAG model
+ * \f[
+ * \phi_\text{min} = \frac{\alpha + \sqrt{\alpha^2 
+ *                                      - 4 \lambda\gamma}}
+ *                         {2\lambda}
+ * \f]
+ * \f[
+ *  \sigma=\frac{\left(\alpha \left(\alpha + \sqrt{\alpha^2 - 4 \gamma \lambda}
+ *                                  \right) -2\gamma \lambda \right)^{3/2}}
+ *              {24 \lambda^{5/2}}
+ * \f]
+ * The radius of the critical bubble is
+ * \f[
+ *  R_\text{crit} =  \frac{2 \sigma}{V(0,T_N)-V(\phi_b,T_N)}
+ * \f]
+ * This is scaled by `p.scale` to get the initial conditions for
+ * a freshly-nucleated Gaussian blob. This scaling may be necessary
+ * to get the bubbles to grow due to e.g. lattice artifacts.
+ *
+ *
+ * These expressions are used in various functions in this file.
+ *
+ * `phimin` and `Rcritical` can be specified to be different values
+ * in the parameters file.
+ *
  */
 #include "hydro.h"
 
-/* void create_1D_bubble(...)
+/** Create critical spherical gaussian bubble.
  *
- * Straight from fortran. Not very useful since we're spherical.
- */
-void create_1D_bubble(hydro_fields f, hydro_params p) {
-
-  int x;
-
-  const double Tc = 1.0;
-
-
-
-  fprintf(stderr, "T0 = %lf\n", p.T0);
-  double cstre = 1.0;
-  double Rtensp = 1.0;
-  double rMboso = sqrt(p.gamma*(p.Tconst*p.Tconst
-			      - p.T0*p.T0));
-  double deofV = p.alpha*p.Tconst;
-
-  double lbar = 9.0/2.0 *p.lambda*rMboso*rMboso/(deofV*deofV);
-
-
-  for(x=0; x<p.N; x++) {
-    f.xe[x] = -1.0*p.xxwall + ((double)x)*p.dx;
-    f.xc[x] = -1.0*p.xxwall + ((double)x-0.5)*p.dx;
-
-    f.phi[x] = cstre*3.0*(rMboso*rMboso/(2.0*deofV))
-      *psibar(rMboso*(f.xc[x]+p.xxwall+0.5*p.dx)/Rtensp,lbar);
-
-
-    f.pifull[x] = 0.0;
-
-    // if SCALAR is defined, we don't evolve the fluid so
-    // these are irrelevant
-#ifndef SCALAR
-    f.T[x] = p.Tconst;
-
-    f.E[x] = 3.0*p.gdeg*f.T[x]*f.T[x]*f.T[x]*f.T[x]
-      + Vf(p, f.T[x], f.phi[x])
-      - f.T[x]*VTf(p, f.T[x], f.phi[x]);
-
-    f.Z[x] = 0.0;
-    f.v[x] = 0.0;
-#endif // !SCALAR
-
-    f.gb[x] = 1.0;
-
-  }
-
-}
-
-
-/* double psibar(double x, double lbar)
- *
- * Scale-invariant 1D bubble.
- * Straight from fortran.
- */
-double psibar(double x, double lbar) {
-
-  double thx2 = tanh(x)*tanh(x);
-  double reps = 1e-8;
-
-  if(fabs(thx2) < reps)
-    return (2.0/lbar)*(1.0-sqrt(1.0-lbar));
-  else if(fabs(thx2-1) < reps)
-    return 0.0;
-
-  double fx = (1.0-lbar/thx2)/(1.0 - 1.0/thx2);
-
-
-  return (2.0/fx)*(1-sqrt(1.0-fx));
-}
-
-
-/* void create_gaussian_bubble(...)
- *
- * Create critical spherical gaussian bubble.
  * Straight from fortran.
  */
 void create_gaussian_bubble(hydro_fields f, hydro_params p) {
   
-
-  double sigmlo = 2.0*sqrt(2.0)/81.0*p.alpha*p.alpha*p.alpha
-    /(p.lambda*p.lambda*sqrt(p.lambda));
-
   fprintf(stderr, \
 	  "** Initial conditions magic:\n" \
-	  "** sigmlo %g\n", sigmlo);
+	  "** sigmlo %g\n", p.surface_tension);
   
-  double phimin =  ( p.alpha*p.Tconst 
-		    + sqrt((p.alpha*p.Tconst)
-			   *(p.alpha*p.Tconst) - 
-			   4*p.lambda*p.gamma*(p.Tconst
-					   *p.Tconst -
-					   p.T0*p.T0)) )
-    / (2*p.lambda);
-
-  double cstrab = 1.0*phimin;
-
-  double Rlapab = 2.0*sigmlo/(-1.0*Vf(p, p.Tconst, phimin));
-
-  double Rtenab = Rlapab;
 
   fprintf(stderr, \
-	  "** phimin %g, cstrab %g, Rtenab %g\n", \
-	  phimin, cstrab, Rtenab);
+	  "** phimin %g, R_critical %g, R_scaled %g\n", \
+	  p.phimin, p.R_critical, p.R_scaled);
 
   int x;
 
-  for(x = 0; x < p.N; x++) {
+  for(x = 0; x < p.L; x++) {
     f.xe[x] = -1.0*p.xxwall + (x-0.0)*p.dx;
     f.xc[x] = -1.0*p.xxwall + (x-0.5)*p.dx;
 
-    f.phi[x] = cstrab*exp(-1.0*(f.xc[x] + p.xxwall + 0.5*p.dx)
+    f.phi[x] = p.phimin*exp(-1.0*(f.xc[x] + p.xxwall + 0.5*p.dx)
 			*(f.xc[x] + p.xxwall + 0.5*p.dx)
-			/2.0/(Rtenab*Rtenab) );
+			/2.0/(p.R_scaled*p.R_scaled) );
 
-    f.pifull[x] = 0.0;
+    f.pi_future[x] = 0.0;
 
     f.T[x] = p.Tconst;
 
@@ -135,7 +84,43 @@ void create_gaussian_bubble(hydro_fields f, hydro_params p) {
     f.Z[x] = 0.0;
     f.v[x] = 0.0;
 
-    f.gb[x] = 1.0;
+    f.W[x] = 1.0;
 
+  }
+}
+
+/** Create spherical gaussian blob of fluid energy density, but all of
+ * phi in broken phase.
+ */
+void create_fluid_blob(hydro_fields f, hydro_params p) {
+
+  double T_dev = 0.9*(1.-p.Tconst);
+
+  int x;
+
+  for(x = 0; x < p.L; x++) {
+    f.xe[x] = -1.0*p.xxwall + (x-0.0)*p.dx;
+    f.xc[x] = -1.0*p.xxwall + (x-0.5)*p.dx;
+
+    // f.phi[x] = 0.0;
+    f.phi[x]=p.phimin;
+    
+    f.pi_future[x] = 0.0;
+
+    f.T[x] = p.Tconst + T_dev*exp(-0.25*(f.xc[x] + p.xxwall + 0.5*p.dx)
+				  *(f.xc[x] + p.xxwall + 0.5*p.dx)
+				  /2.0/(p.R_scaled*p.R_scaled));
+
+    f.E[x] = 3.0*p.gdeg*f.T[x]*f.T[x]*f.T[x]*f.T[x]
+      + Vf(p, f.T[x], f.phi[x])
+      - f.T[x]*VTf(p, f.T[x], f.phi[x]);
+
+    // For debugging purposes
+    // fprintf(stderr,"xc = %lf fi = %lf E = %lf\n", xc[x], phi[x],E[x]);
+
+    f.Z[x] = 0.0;
+    f.v[x] = 0.0;
+
+    f.W[x] = 1.0;
   }
 }
