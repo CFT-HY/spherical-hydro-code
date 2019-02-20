@@ -1,5 +1,5 @@
 # How long the simulation takes
-N       5000
+L       5000
 steps   18005
 
 # How big the simulation is
