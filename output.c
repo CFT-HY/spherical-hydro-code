@@ -79,19 +79,13 @@ double get_s_max(hydro_fields f, hydro_params p) {
 
   int x;
 
-#ifdef DIMENSIONLESS
-    double smax = 0.5*p.dt*(p.C*f.phi[0]*f.phi[0]/f.T[0])*f.W[0];
-#else
-    double smax = 0.5*p.dt*p.C*f.W[0];
-#endif
+    double smax = 0.5*p.dt*(p.C0+p.C1*f.W[0]);
+
     double stest;
     
     for(x=1;x<p.L;x++) {
-#ifdef DIMENSIONLESS
-      stest = 0.5*p.dt*(p.C*f.phi[x]*f.phi[x]/f.T[x])*f.W[x];
-#else
-      stest = 0.5*p.dt*p.C*f.W[x];
-#endif
+      stest = 0.5*p.dt*(p.C0+p.C1*f.W[x]);
+
       if(stest > smax) {
 	smax = stest;
       }

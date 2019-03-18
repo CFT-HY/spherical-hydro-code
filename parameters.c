@@ -37,7 +37,8 @@ hydro_params get_parameters(char *infile)
   int set_interval = 0;
 
   int set_Cav = 0;
-  int set_C = 0;
+  int set_C0 = 0;
+  int set_C1 = 0;
   
   int set_phimin = 0;
   int set_R_critical = 0;
@@ -135,9 +136,13 @@ hydro_params get_parameters(char *infile)
       p.Cav = strtod(value,NULL);
       set_Cav = 1;
     }
-    else if(!strcasecmp(key,"C")) {
-      p.C = strtod(value,NULL);
-      set_C = 1;
+    else if(!strcasecmp(key,"C0")) {
+      p.C0 = strtod(value,NULL);
+      set_C0 = 1;
+    }
+    else if(!strcasecmp(key,"C1")) {
+      p.C1 = strtod(value,NULL);
+      set_C1 = 1;
     }
     else if(!strcasecmp(key,"phimin")) {
       p.phimin = strtod(value,NULL);
@@ -197,8 +202,11 @@ hydro_params get_parameters(char *infile)
   } else if(!set_Cav) {
     fprintf(stderr, "Did not set parameter \'Cav\'\n");
     exit(100);
-  } else if(!set_C) {
-    fprintf(stderr, "Did not set parameter \'C\'\n");
+  } else if(!set_C0) {
+    fprintf(stderr, "Did not set parameter \'C0\'\n");
+    exit(100);
+  } else if(!set_C1) {
+    fprintf(stderr, "Did not set parameter \'C1\'\n");
     exit(100);
   } else if(!set_alpha) {
     fprintf(stderr, "Did not set parameter \'alpha\'\n");
@@ -270,13 +278,13 @@ hydro_params get_parameters(char *infile)
   // Report what we found
   fprintf(stderr,"-- Read parameters from %s:\n"
 	  "-- dx %g, dt %g, L %d, steps %d, interval %d\n"
-	  "-- Cav %g, C %g,\n"
+	  "-- Cav %g, C0 %g, C1 %g\n"
 	  "-- alpha %g, gamma %g, lambda %g\n"
 	  "-- T0 %g, Tconst %g\n",
 	  infile,
 	  p.dx, p.dt, p.L, p.steps,
 	  p.interval,
-	  p.Cav, p.C,
+	  p.Cav, p.C0, p.C1,
 	  p.alpha, p.gamma, p.lambda,
 	  p.T0, p.Tconst);
 

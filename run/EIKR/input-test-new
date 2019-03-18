@@ -1,5 +1,5 @@
 # How long the simulation takes
-L       5000
+L       10000
 steps   18005
 
 # How big the simulation is
@@ -8,7 +8,8 @@ dt      0.125
 
 # Viscosity terms
 Cav     0.0
-C       0.2
+C0	0.20
+C1	0.00
 
 # Potential parameters
 alpha 0.0439205230579

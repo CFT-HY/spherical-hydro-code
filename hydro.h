@@ -47,7 +47,9 @@ typedef struct {
 
   /** C aka \f$ \eta \f$, the field viscosity
    */
-  double C;
+  double C0;
+
+  double C1;
 
   // Bubble profile parameters
 
