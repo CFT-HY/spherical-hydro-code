@@ -42,7 +42,7 @@ int main(int argc, char *argv[])
   double t = 0.0;
 
   // space iterate
-  int x;
+  //  int x;
 
 
   hydro_fields f;
@@ -58,7 +58,17 @@ int main(int argc, char *argv[])
   fprintf(stderr, "- Zeroed fields.\n");
 
   // initial conditions
-  create_gaussian_bubble(f, p);
+  if(p.initial == 2){
+    create_tanh_bubble(f, p);
+  }
+  else if(p.initial == 1){
+    create_gaussian_bubble(f, p);
+  }
+  // this should never happen, but just in case:
+  else{
+    fprintf(stderr, "Error: Did not set initial shape. \n");
+    exit(2);
+  }
   // create_fluid_blob(f,p);
   int **nb;
 

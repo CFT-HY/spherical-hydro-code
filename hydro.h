@@ -12,6 +12,10 @@
 #include <unistd.h>
 #include <time.h>
 
+#define INIT_GAUSS 1
+#define INIT_TANH 2
+#define INIT_DROPLET 3
+
 /** Struct containing parameters that are not changed during the
  * simulation.
  *
@@ -93,6 +97,15 @@ typedef struct {
   /** Used to rescale bubble size
    */
   double scale;
+
+  /** Wall width, \f$ l_w(T) = frac{2}{\sqrt{V''(\phi_b)}}\f$,
+   * evaluated at $T = T_c = 1$.
+   */
+  double l_w;
+
+  /** Sets the initial bubble either to Gaussian or tanh-profile.
+   */
+  int initial;
   
   double xxwall;
 

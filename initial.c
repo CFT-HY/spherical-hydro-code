@@ -44,6 +44,7 @@
  *
  */
 #include "hydro.h"
+#include <math.h>
 
 /** Create critical spherical gaussian bubble.
  *
@@ -67,7 +68,7 @@ void create_gaussian_bubble(hydro_fields f, hydro_params p) {
     f.xc[x] = -1.0*p.xxwall + (x-0.5)*p.dx;
 
     f.phi[x] = p.phimin*exp(-1.0*(f.xc[x] + p.xxwall + 0.5*p.dx)
-			*(f.xc[x] + p.xxwall + 0.5*p.dx)
+				*(f.xc[x] + p.xxwall + 0.5*p.dx)
 			/2.0/(p.R_scaled*p.R_scaled) );
 
     f.pi_future[x] = 0.0;
@@ -88,6 +89,46 @@ void create_gaussian_bubble(hydro_fields f, hydro_params p) {
 
   }
 }
+
+void create_tanh_bubble(hydro_fields f, hydro_params p) {
+  
+  fprintf(stderr, \
+	  "** Initial conditions magic:\n" \
+	  "** sigmlo %g\n", p.surface_tension);
+  
+
+  fprintf(stderr, \
+	  "** phimin %g, R_critical %g, R_scaled %g\n", \
+	  p.phimin, p.R_critical, p.R_scaled);
+
+  int x;
+
+  for(x = 0; x < p.L; x++) {
+    f.xe[x] = -1.0*p.xxwall + (x-0.0)*p.dx;
+    f.xc[x] = -1.0*p.xxwall + (x-0.5)*p.dx;
+
+    f.phi[x] = p.phimin/2*(1 - tanh(
+	       (x-p.R_critical)/(p.l_w)));
+
+    f.pi_future[x] = 0.0;
+
+    f.T[x] = p.Tconst;
+
+    f.E[x] = 3.0*p.gdeg*f.T[x]*f.T[x]*f.T[x]*f.T[x]
+      + Vf(p, f.T[x], f.phi[x])
+      - f.T[x]*VTf(p, f.T[x], f.phi[x]);
+
+    // For debugging purposes
+    // fprintf(stderr,"xc = %lf fi = %lf E = %lf\n", xc[x], phi[x],E[x]);
+
+    f.Z[x] = 0.0;
+    f.v[x] = 0.0;
+
+    f.W[x] = 1.0;
+
+  }
+}
+
 
 /** Create spherical gaussian blob of fluid energy density, but all of
  * phi in broken phase.
