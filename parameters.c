@@ -165,6 +165,10 @@ hydro_params get_parameters(char *infile)
 	p.initial = INIT_GAUSS;
 	set_initial = 1;
       }
+      else if(!strcasecmp(value, "droplet")){
+	p.initial = INIT_DROPLET;
+	set_initial = 1;
+      }
       else{
 	fprintf(stderr, "Did not set initial shape, defaulting to Gauss. \n");
 	p.initial = INIT_GAUSS;
@@ -311,7 +315,7 @@ hydro_params get_parameters(char *infile)
 	  "-- Cav %g, C %g,\n"
 	  "-- alpha %g, gamma %g, lambda %g\n"
 	  "-- T0 %g, Tconst %g\n"
-	  "-- l_w %g, initial %c \n",
+	  "-- l_w %g, initial %d \n",
 	  infile,
 	  p.dx, p.dt, p.L, p.steps,
 	  p.interval,
