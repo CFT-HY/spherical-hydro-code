@@ -64,6 +64,10 @@ int main(int argc, char *argv[])
   else if(p.initial == 1){
     create_gaussian_bubble(f, p);
   }
+  // adding in the droplet
+  else if(p.initial == 3){
+    create_tanh_droplet(f, p);
+  }
   // this should never happen, but just in case:
   else{
     fprintf(stderr, "Error: Did not set initial shape. \n");
