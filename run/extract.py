@@ -9,16 +9,18 @@ def main():
     similarity = False
     animation = False
 
-    if not len(sys.argv) in [3,4,5]:
+    if not len(sys.argv) in [3,4,5,6]:
         sys.stderr.write(textwrap.dedent('''\
-            Usage: %s <output> <step> [prefix] [with_E]
+            Usage: %s <output> <step> [prefix] [with_E] [with_pi]
             
-            output: usually \'field.dat\'
-              step: interval between records to extract
-            prefix: optional, prefix to where data and plot files are saved
-                    by default an empty string
-            with_E: optional, bool informing that E parameter has been saved
-                    into the output file (false by default).
+            output:  usually \'field.dat\'
+              step:  interval between records to extract
+            prefix:  optional, prefix to where data and plot files are saved
+                     by default an empty string
+            with_E:  optional, bool (0 false, 1 true) informing that E parameter 
+                     has been saved into the output file (false by default).
+            with_pi: optional, bool (0 false, 1 true) informing that pi parameter 
+                     has been saved into the output file (false by default).
 
             Parses a binary file, consisting of records written by the
             1D spherical hydro code.
@@ -33,6 +35,7 @@ def main():
 
     increment = int(sys.argv[2])
     with_E = False
+    with_pi = False
     prefix = ""
 
     try:
@@ -40,7 +43,9 @@ def main():
             prefix = sys.argv[3]
     
         if len(sys.argv) > 4:
-            with_E = bool(sys.argv[4])
+            with_E = bool(int(sys.argv[4]))
+        if len(sys.argv) > 5:
+            with_pi = bool(int(sys.argv[5]))
 
 
 
@@ -63,7 +68,8 @@ def main():
     #  - an array of doubles giving the scalar field value at the current site
     #  - an array of doubles giving the temperature at the current site
     #  - Possibly an array of doubles giving the energy E at the current site.
-    #
+    #  - Possibly an array of doubles giving the conjugate momenta pi at the
+    #    current site.
 
     # Read and output length
     L_value = array.array('i')
@@ -81,6 +87,8 @@ def main():
     temp_values = array.array('d')
     if with_E:
         E_values = array.array('d')
+    if with_pi:
+        pi_values = array.array('d')
 
     try:
         t_value.fromfile(fh, 1)
@@ -90,6 +98,8 @@ def main():
         temp_values.fromfile(fh, L)
         if with_E:
             E_values.fromfile(fh, L)
+        if with_pi:
+            pi_values.fromfile(fh, L)
     except EOFError:
         sys.stderr.write('Can\'t even read a single record!\n')
         sys.exit(100)
@@ -126,6 +136,8 @@ def main():
 
             if with_E:
                 E_values = array.array('d')
+            if with_pi:
+                pi_values = array.array('d')
 
 
             try:
@@ -136,6 +148,9 @@ def main():
                 temp_values.fromfile(fh, L)
                 if with_E:
                     E_values.fromfile(fh, L)
+                if with_pi:
+                    pi_values.fromfile(fh, L)
+
             except EOFError:
                 sys.stderr.write('Run out of file trying to read ' +
                                  'record %d\n' % i)
@@ -151,6 +166,8 @@ def main():
             temp = temp_values.tolist()
             if with_E:
                 E = E_values.tolist()
+            if with_pi:
+                pi = pi_values.tolist()
 
             ofile = open(prefix+'data-extracted.%05d.txt' % i,'w')
             
@@ -158,9 +175,15 @@ def main():
             # x position, velocity and phi in each successive line
             ofile.write('%g\n' %(t))
             for l in range(0, len(x)):
-                if with_E:
-                    ofile.write('%g %g %g %g %g\n'
+                if with_E and with_pi:
+                    ofile.write('%g %g %g %g %g %g \n'
+                                % (x[l], vel[l], phi[l], temp[l], E[l], pi[l]))
+                elif with_E:
+                    ofile.write('%g %g %g %g %g \n'
                                 % (x[l], vel[l], phi[l], temp[l], E[l]))
+                elif with_pi:
+                    ofile.write('%g %g %g %g %g \n'
+                                % (x[l], vel[l], phi[l], temp[l], pi[l]))                    
                 else:
                     ofile.write('%g %g %g %g \n'
                                 % (x[l], vel[l], phi[l], temp[l]))

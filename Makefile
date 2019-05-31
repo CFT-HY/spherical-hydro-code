@@ -5,7 +5,7 @@ CC := gcc
 # It's always possible to use -DSCALAR to disable the fluid
 # Compiler flag -DBAG switches to BAG model.
 # -DVANLEER switches to Van Leer advection instead of donor cell.
-CFLAGS := -O3 -DBAG
+CFLAGS := -O3 -DBAG -DWITH_PI
 
 
 LIBS := -lm

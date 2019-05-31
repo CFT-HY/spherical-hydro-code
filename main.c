@@ -104,6 +104,11 @@ int main(int argc, char *argv[])
 #ifdef WITH_E
       fwrite(f.E, sizeof(double), p.L, phi_fh);
 #endif //WITH_E
+#ifdef WITH_PI
+      //Not sure if we should use pi or pi_future. This is an output
+      //though so maybe pi_future makes most sense.
+      fwrite(f.pi_future, sizeof(double), p.L, phi_fh);
+#endif //WITH_PI
     }
       
     // Do field step

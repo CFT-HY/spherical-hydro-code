@@ -199,3 +199,7 @@ EIKR formalism.
 * `-DINFOMAX` Only evolve up to a maximum index of the fields based on where
 we estimate the wall to be (for a performance gain).
 Note that this can cause problems for strong transition strenghts.
+
+* `-DWITH_E` Save also `E` field to `field.dat`.
+
+* `-DWITH_PI` Save also `pi_future` field to `field.dat`.
