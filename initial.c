@@ -90,6 +90,9 @@ void create_gaussian_bubble(hydro_fields f, hydro_params p) {
   }
 }
 
+/** Switches to a tanh-profile instead of gaussian.
+ */
+
 void create_tanh_bubble(hydro_fields f, hydro_params p) {
   
   fprintf(stderr, \
@@ -108,7 +111,7 @@ void create_tanh_bubble(hydro_fields f, hydro_params p) {
     f.xc[x] = -1.0*p.xxwall + (x-0.5)*p.dx;
 
     f.phi[x] = p.phimin/2*(1 - tanh(
-	       (x-p.R_critical)/(p.l_w)));
+    	       (x-p.R_critical)/(p.l_w)));
 
     f.pi_future[x] = 0.0;
 
@@ -129,6 +132,8 @@ void create_tanh_bubble(hydro_fields f, hydro_params p) {
   }
 }
 
+/** Modifies the tanh-bubble to create a droplet of the symmetric phase.
+ */
 
 void create_tanh_droplet(hydro_fields f, hydro_params p) {
   
@@ -148,7 +153,7 @@ void create_tanh_droplet(hydro_fields f, hydro_params p) {
     f.xc[x] = -1.0*p.xxwall + (x-0.5)*p.dx;
 
     f.phi[x] = p.phimin/2*(1 + tanh(
-				    (x-p.L*p.dx+p.R_critical)/(p.l_w)));
+    				    (x-p.L*p.dx+p.R_critical)/(p.l_w)));
 
     f.pi_future[x] = 0.0;
 
