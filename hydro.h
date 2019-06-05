@@ -12,8 +12,14 @@
 #include <unistd.h>
 #include <time.h>
 
+/** Uses the gaussian bubble profile, from initial.c.
+ */
 #define INIT_GAUSS 1
+/** Uses the tanh-shaped bubble profile, from initial.c.
+ */
 #define INIT_TANH 2
+/** Instead of a bubble creates a droplet, as defined in initial.c.
+ */
 #define INIT_DROPLET 3
 
 /** Struct containing parameters that are not changed during the
