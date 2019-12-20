@@ -98,13 +98,17 @@ int **init_nb(hydro_params p) {
     
     nb[x] = (int *)malloc(2*sizeof(int));
 
+    // R.h.s. neighbour
     nb[x][0] = x+1;
+    // L.l.s. neighbour
     nb[x][1] = x-1;
     
-    // Reflective
+    // Reflective boundary conditions:
+    // Left boundary
     if(nb[x][1] == -1)
       nb[x][1] = 0;
-    
+
+    // Right boundary
     if(nb[x][0] == p.L)
       nb[x][0] = p.L-1;
     

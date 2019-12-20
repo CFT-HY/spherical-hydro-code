@@ -27,7 +27,7 @@ int main(int argc, char *argv[])
 
   // factors of 1/r due to spherical geometry mean this has to scale
   // with dx to avoid disaster!
-  p.xxwall = -1.0*p.dx; // -.5;
+  p.xxwall = -1.0*p.dx; // must not be -.5;
 
   // effective degrees of freedom gstar now an input parameter
   p.gdeg = p.gstar*M_PI*M_PI/90.0;
@@ -170,7 +170,7 @@ int main(int argc, char *argv[])
 
   fclose(phi_fh);
 
-
+  // Energy at the end of the simulation, as in energy.c
   dump_energy(f, nb, p);
   // Clean up memory
   free_nb(nb, p);
