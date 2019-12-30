@@ -1,0 +1,35 @@
+# How long the simulation takes
+L 10000
+steps 50000
+
+# How big the simulation is
+dx 0.5
+dt 0.1
+
+# Viscosity terms
+Cav 0.0
+C 0.83681
+
+# Potential parameters
+alpha 0.168
+gamma 0.0427
+lambda 0.0732
+
+# Not used in BAG
+T0 0.70710678118654757
+
+# Initial temperature
+Tconst 0.36162481888230463
+
+#Initial bubble parameters
+scale 1.0
+R_critical 8000
+phimin  2.04
+l_w 8.9
+initial droplet
+
+# Degrees of freedom
+gstar 106.75
+
+# How often to write
+interval 100
