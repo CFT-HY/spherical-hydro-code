@@ -119,7 +119,7 @@ void create_tanh_bubble(hydro_fields f, hydro_params p) {
     /** The shape of \f$ \phi \f$ is the only thing changed here.
      */
     f.phi[x] = p.phimin/2*(1 - tanh(
-    	       (x-p.R_critical)/(p.l_w)));
+    	       (f.xc[x]-p.R_critical)/(p.l_w)));
 
     f.pi_future[x] = 0.0;
 
@@ -166,7 +166,7 @@ void create_tanh_droplet(hydro_fields f, hydro_params p) {
      * changed in \f$ \phi \f$.
      */
     f.phi[x] = p.phimin/2*(1 + tanh(
-    				    (x*p.dx-p.L*p.dx+p.R_critical*p.dx)/(p.l_w)));
+    				    (f.xc[x]-p.R_critical)/(p.l_w)));
 
     f.pi_future[x] = 0.0;
 
