@@ -12,6 +12,16 @@
 #include <unistd.h>
 #include <time.h>
 
+/** Uses the gaussian bubble profile, from initial.c.
+ */
+#define INIT_GAUSS 1
+/** Uses the tanh-shaped bubble profile, from initial.c.
+ */
+#define INIT_TANH 2
+/** Instead of a bubble creates a droplet, as defined in initial.c.
+ */
+#define INIT_DROPLET 3
+
 /** Struct containing parameters that are not changed during the
  * simulation.
  *
@@ -93,6 +103,15 @@ typedef struct {
   /** Used to rescale bubble size
    */
   double scale;
+
+  /** Wall width, \f$ l_w(T) = frac{2}{\sqrt{V''(\phi_b)}}\f$,
+   * evaluated at $T = T_c = 1$.
+   */
+  double l_w;
+
+  /** Sets the initial bubble either to Gaussian or tanh-profile.
+   */
+  int initial;
   
   double xxwall;
 
@@ -274,6 +293,8 @@ void transport_Z(hydro_fields f, int **nb, hydro_params p);
 void create_1D_bubble(hydro_fields f, hydro_params p);
 double psibar(double x, double lbar);
 void create_gaussian_bubble(hydro_fields f, hydro_params p);
+void create_tanh_bubble(hydro_fields f, hydro_params p);
+void create_tanh_droplet(hydro_fields f, hydro_params p);
 void create_fluid_blob(hydro_fields f, hydro_params p);
 
 

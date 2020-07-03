@@ -42,6 +42,8 @@ hydro_params get_parameters(char *infile)
   int set_phimin = 0;
   int set_R_critical = 0;
   int set_scale = 0;
+  int set_l_w = 0;
+  int set_initial = 0;
   
   int set_alpha = 0;
   int set_gamma = 0;
@@ -51,7 +53,6 @@ hydro_params get_parameters(char *infile)
 
   int set_T0 = 0;
   int set_Tconst = 0;
-
 
   char key[100];
   char value[100];
@@ -150,7 +151,30 @@ hydro_params get_parameters(char *infile)
     else if(!strcasecmp(key,"scale")) {
       p.scale = strtod(value,NULL);
       set_scale = 1;
+    } 
+    else if(!strcasecmp(key,"l_w")) {
+      p.l_w = strtod(value,NULL);
+      set_l_w = 1;
     }
+    else if(!strcasecmp(key, "initial")){
+      if(!strcasecmp(value, "tanh")) {
+	p.initial = INIT_TANH;
+	set_initial = 1;
+      }
+      else if(!strcasecmp(value, "gauss")){
+	p.initial = INIT_GAUSS;
+	set_initial = 1;
+      }
+      else if(!strcasecmp(value, "droplet")){
+	p.initial = INIT_DROPLET;
+	set_initial = 1;
+      }
+      else{
+	fprintf(stderr, "Did not set initial shape, defaulting to Gauss. \n");
+	p.initial = INIT_GAUSS;
+	set_initial = 1;
+      }
+    } 
     else if(!strcasecmp(key,"alpha")) {
       p.alpha = strtod(value,NULL);
       set_alpha = 1;
@@ -221,7 +245,11 @@ hydro_params get_parameters(char *infile)
   } else if(!set_scale) {
     fprintf(stderr, "Did not set parameter \'scale\'\n");
     exit(100);
+  } else if(!set_initial){
+     fprintf(stderr, "Did not set parameter \'initial\'\n");
+     exit(100);
   }
+  
   
 #ifdef BAG
   
@@ -250,20 +278,34 @@ hydro_params get_parameters(char *infile)
     fprintf(stderr, "phimin not set, defaulting to broken phase value. \n");
 #ifdef BAG
     p.phimin = p.phi_0;
+    if(p.l_w <= 0. || !set_l_w){
+    fprintf(stderr, "l_w not set, defaulting to thin wall ansatz. \n");
+    p.l_w = 2.* pow(4.*p.gamma - 4.*p.alpha*p.phimin +
+		    9./2.*p.lambda*p.phimin*p.phimin, -1/2);
+    }
+
 #else
     p.phimin =  (p.alpha*p.Tconst
 		 + sqrt((p.alpha*p.Tconst)*(p.alpha*p.Tconst)
 			- 4.0*p.lambda*p.gamma
 			*(p.Tconst*p.Tconst - p.T0*p.T0))
 		 )/(2.0*p.lambda);
+    if(p.l_w <= 0. || !set_l_w){
+    fprintf(stderr, "l_w not set, defaulting to thin wall ansatz. \n");
+    p.l_w = 2.* pow(p.gamma*(1.- p.T0*p.T0) - 2.*p.alpha*p.phimin +
+		    3.*p.lambda*p.phimin*p.phimin, -1/2);
+    }
 #endif // BAG
   }
+
   if(p.R_critical <= 0. || !set_R_critical){
-    fprintf(stderr, "R_critical not set, defaulting to gaussian ansatz. \n");
+    fprintf(stderr, "R_critical not set, defaulting to thin wall ansatz. \n");
     p.R_critical = 2.0*p.surface_tension/(Vf(p,p.Tconst,0.0)
 					  - Vf(p, p.Tconst, p.phimin));
   }
   p.R_scaled = p.scale*p.R_critical;
+
+
 
 
   
@@ -272,13 +314,15 @@ hydro_params get_parameters(char *infile)
 	  "-- dx %g, dt %g, L %d, steps %d, interval %d\n"
 	  "-- Cav %g, C %g,\n"
 	  "-- alpha %g, gamma %g, lambda %g\n"
-	  "-- T0 %g, Tconst %g\n",
+	  "-- T0 %g, Tconst %g\n"
+	  "-- l_w %g, initial %d \n",
 	  infile,
 	  p.dx, p.dt, p.L, p.steps,
 	  p.interval,
 	  p.Cav, p.C,
 	  p.alpha, p.gamma, p.lambda,
-	  p.T0, p.Tconst);
+	  p.T0, p.Tconst,
+	  p.l_w, p.initial);
 
 
   return p;

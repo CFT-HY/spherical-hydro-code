@@ -27,7 +27,7 @@ int main(int argc, char *argv[])
 
   // factors of 1/r due to spherical geometry mean this has to scale
   // with dx to avoid disaster!
-  p.xxwall = -1.0*p.dx; // -.5;
+  p.xxwall = -1.0*p.dx; // must not be -.5;
 
   // effective degrees of freedom gstar now an input parameter
   p.gdeg = p.gstar*M_PI*M_PI/90.0;
@@ -42,7 +42,7 @@ int main(int argc, char *argv[])
   double t = 0.0;
 
   // space iterate
-  int x;
+  //  int x;
 
 
   hydro_fields f;
@@ -58,7 +58,21 @@ int main(int argc, char *argv[])
   fprintf(stderr, "- Zeroed fields.\n");
 
   // initial conditions
-  create_gaussian_bubble(f, p);
+  if(p.initial == 2){
+    create_tanh_bubble(f, p);
+  }
+  else if(p.initial == 1){
+    create_gaussian_bubble(f, p);
+  }
+  // adding in the droplet
+  else if(p.initial == 3){
+    create_tanh_droplet(f, p);
+  }
+  // this should never happen, but just in case:
+  else{
+    fprintf(stderr, "Error: Did not set initial shape. \n");
+    exit(2);
+  }
   // create_fluid_blob(f,p);
   int **nb;
 
