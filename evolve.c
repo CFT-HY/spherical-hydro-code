@@ -261,7 +261,9 @@ void evolve_hydro(hydro_fields f, int **nb, hydro_params p) {
     // but note grid is Eulerian and D=0
     // then U is the four-velocity (2.84)
     // (what we call kappa they call sigma, ish?)
-    U = 2.0*f.Z[x] / (f.kappa[x]*(f.E[x] + f.E[nb[x][0]]) );
+    // Following line was: U = 2.0*f.Z[x] / (f.kappa[x]*(f.E[x] + f.E[nb[x][0]]) );
+    // seems to have been a centering error, giving asymmetric evolution in +/- directions. MBH Jan 2023
+    U = 2.0*f.Z[x] / (f.kappa[x]*f.E[x] + f.kappa[nb[x][0]]*f.E[nb[x][0]]);
 
     // three velocity
     f.v[x] = U/sqrt(1.0 + U*U);
