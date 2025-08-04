@@ -263,6 +263,7 @@ void evolve_hydro(hydro_fields f, int **nb, hydro_params p) {
     // (what we call kappa they call sigma, ish?)
     // Following line was: U = 2.0*f.Z[x] / (f.kappa[x]*(f.E[x] + f.E[nb[x][0]]) );
     // seems to have been a centering error, giving asymmetric evolution in +/- directions. MBH Jan 2023
+    // DJW remark: cf lines 1953-1954 in hydroQTr.f
     U = 2.0*f.Z[x] / (f.kappa[x]*f.E[x] + f.kappa[nb[x][0]]*f.E[nb[x][0]]);
 
     // three velocity
