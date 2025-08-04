@@ -69,11 +69,11 @@ void evolve_field(hydro_fields f, int **nb, hydro_params p) {
 			   + f.v[x]*(f.phi[nb[x][0]] - f.phi[x]))/p.dx
 			 ))/(1-s);
 #else
+    // solving EOM, Jacobians etc in place
     // Evolve momentum, badly
-    f.pi[x] = ( (1+s)*f.pi[x]
-		+ p.dt*( (f.xe[x]*f.xe[x]*(f.phi[nb[x][0]] - f.phi[x])
-			  - f.xe[nb[x][1]]*f.xe[nb[x][1]]
-			  *(f.phi[x] - f.phi[nb[x][1]]))
+    f.pi[x] = + ( (1+s)*f.pi[x]
+		  + p.dt*( (f.xe[x]*f.xe[x]*(f.phi[nb[x][0]] - f.phi[x])
+			  - f.xe[nb[x][1]]*f.xe[nb[x][1]]*(f.phi[x] - f.phi[nb[x][1]]))
 			 /(f.xc[x]*f.xc[x]*p.dx*p.dx) 
 			 - Vdold[x] - 0.5*p.C*f.W[x]
 			 *(f.v[nb[x][1]]*(f.phi[x]-f.phi[nb[x][1]])
@@ -275,7 +275,7 @@ void evolve_hydro(hydro_fields f, int **nb, hydro_params p) {
   f.v[0] = 0.0;
 
 
-  // Original comment: "Obtain boost factor W and pressure work on boost"
+  // Original comment: "Obtain boost factor W and pressure work on boost"  
   for(x = 0; x < p.info_max; x++) {
     Wold[x] = f.W[x];
 
