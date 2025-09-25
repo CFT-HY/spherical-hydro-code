@@ -285,8 +285,8 @@ void eq_of_state(hydro_fields f, hydro_params p);
 
 void donor_E(hydro_fields f, int **nb, hydro_params p);
 void donor_Z(hydro_fields f, int **nb, hydro_params p);
-void transport_E(hydro_fields f, int **nb, hydro_params p);
-void transport_Z(hydro_fields f, int **nb, hydro_params p);
+void van_leer_E(hydro_fields f, int **nb, hydro_params p);
+void van_leer_Z(hydro_fields f, int **nb, hydro_params p);
 
 // initial.c
 
