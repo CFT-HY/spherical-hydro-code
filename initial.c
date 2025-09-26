@@ -44,7 +44,6 @@
  *
  */
 #include "hydro.h"
-#include <math.h>
 
 /** Create critical spherical gaussian bubble.
  *
