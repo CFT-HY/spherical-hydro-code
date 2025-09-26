@@ -170,7 +170,7 @@ int main(int argc, char *argv[])
 
   fclose(phi_fh);
 
-
+  // Energy at the end of the simulation, as in energy.c
   dump_energy(f, nb, p);
   // Clean up memory
   free_nb(nb, p);

@@ -106,6 +106,8 @@ typedef struct {
 
   /** Wall width, \f$ l_w(T) = frac{2}{\sqrt{V''(\phi_b)}}\f$,
    * evaluated at $T = T_c = 1$.
+   *
+   * NB this only relates to the initial conditions!
    */
   double l_w;
 
