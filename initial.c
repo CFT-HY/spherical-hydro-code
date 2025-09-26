@@ -44,7 +44,6 @@
  *
  */
 #include "hydro.h"
-#include <math.h>
 
 /** Create critical spherical gaussian bubble.
  *
@@ -116,14 +115,13 @@ void create_tanh_bubble(hydro_fields f, hydro_params p) {
     // The centre of the coordinate
     f.xc[x] = -1.0*p.xxwall + (x-0.5)*p.dx;
 
-    /** The shape of \f$ \phi \f$ is the only thing changed here.
+    /** The shape of /f$ \phi /f$ is the only thing changed here.
      */
     f.phi[x] = p.phimin/2*(1 - tanh(
     	       (f.xc[x]-p.R_critical)/(p.l_w)));
 
     f.pi_future[x] = 0.0;
 
-    f.T[x] = p.Tconst;
 
     f.E[x] = 3.0*p.gdeg*f.T[x]*f.T[x]*f.T[x]*f.T[x]
       + Vf(p, f.T[x], f.phi[x])

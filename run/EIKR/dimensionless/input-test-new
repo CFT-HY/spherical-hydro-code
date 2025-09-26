@@ -1,0 +1,39 @@
+# How long the simulation takes
+L       5000
+steps   18005
+
+# How big the simulation is
+dx      0.25
+dt      0.125
+
+# Viscosity terms
+Cav     0.0
+C       0.93
+
+# Potential parameters
+alpha 0.19902
+gamma 0.2222
+lambda 0.079221
+# Not used in BAG
+T0 0.70710678118654757
+
+# Initial temperature
+Tconst 0.86
+
+#Initial bubble parameters
+scale 1.0
+R_critical -1
+phimin -1
+
+# Degrees of freedom
+gstar 106.75
+
+# How often to write
+interval 100
+
+# Initial condition type
+# Can be:
+# gauss for gaussian bubble profile
+# tanh for tanh bubble profile
+# droplet for droplet with tanh profile
+initial gauss

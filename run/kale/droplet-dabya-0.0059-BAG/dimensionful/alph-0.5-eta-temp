@@ -33,3 +33,10 @@ gstar 106.75
 
 # How often to write
 interval 100
+
+# Initial condition type
+# Can be:
+# gauss for gaussian bubble profile
+# tanh for tanh bubble profile
+# droplet for droplet with tanh profile
+initial gauss

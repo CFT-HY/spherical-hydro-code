@@ -106,6 +106,8 @@ typedef struct {
 
   /** Wall width, \f$ l_w(T) = frac{2}{\sqrt{V''(\phi_b)}}\f$,
    * evaluated at $T = T_c = 1$.
+   *
+   * NB this only relates to the initial conditions!
    */
   double l_w;
 
@@ -285,8 +287,8 @@ void eq_of_state(hydro_fields f, hydro_params p);
 
 void donor_E(hydro_fields f, int **nb, hydro_params p);
 void donor_Z(hydro_fields f, int **nb, hydro_params p);
-void transport_E(hydro_fields f, int **nb, hydro_params p);
-void transport_Z(hydro_fields f, int **nb, hydro_params p);
+void van_leer_E(hydro_fields f, int **nb, hydro_params p);
+void van_leer_Z(hydro_fields f, int **nb, hydro_params p);
 
 // initial.c
 

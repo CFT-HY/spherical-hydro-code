@@ -58,14 +58,14 @@ int main(int argc, char *argv[])
   fprintf(stderr, "- Zeroed fields.\n");
 
   // initial conditions
-  if(p.initial == 2){
+  if(p.initial == INIT_TANH){
     create_tanh_bubble(f, p);
   }
-  else if(p.initial == 1){
+  else if(p.initial == INIT_GAUSS){
     create_gaussian_bubble(f, p);
   }
   // adding in the droplet
-  else if(p.initial == 3){
+  else if(p.initial == INIT_DROPLET){
     create_tanh_droplet(f, p);
   }
   // this should never happen, but just in case:
