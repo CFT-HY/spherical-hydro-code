@@ -80,6 +80,10 @@ int main(int argc, char *argv[])
   fprintf(stderr, "Initial avg energy per site: %g\n", 
 	  total_energy(f, p));
 
+  // Print headers for the data, positioning fine-tuned s.t. \t = 4
+  fprintf(stderr, \
+	  "step\ttime\t    \ttotal energy\twallpos \tgamma_max \ts_max \t\tT_min \t\twallpos/time\tgradient energy kinetic energy\n");
+
   // Output headers
   // printf("Step\ttime\tenergy\twallps\n");
 
@@ -146,7 +150,7 @@ int main(int argc, char *argv[])
 
 #ifdef INFOMAX
     // Set info_max to be the largest lattice index to which information
-    // of the bubble can have propogated.
+    // of the bubble can have propagated.
     p.info_max=(int)ceil((5.*p.R_scaled+t+p.dt)/p.dx);
     if(p.info_max > p.L){
       p.info_max=p.L;
@@ -170,6 +174,8 @@ int main(int argc, char *argv[])
 
   fclose(phi_fh);
 
+  // Header for the energy, again very annoying
+  fprintf(stderr, "Dump energy \nx_e\t E    \t  Z  \t   v  \t    phi      phi_old  phi_dot  T  \tp\n");
   // Energy at the end of the simulation, as in energy.c
   dump_energy(f, p);
   
