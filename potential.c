@@ -36,8 +36,8 @@
  * \f[ V(\phi,T) = \frac{1}{2}\gamma \phi^2 - \frac{1}{3}\alpha \phi^3 -
  * \frac{1}{4} \lambda \phi^4 - (a(\phi) - a_0) T^4 - V_0 \text.  \f]
  *
- * \f[ \dfrac{\partial V(\phi,T)}{\partial \phi} 
- *     = \gamma \phi - \alpha \phi^2 + \lambda \phi^4 
+ * \f[ \dfrac{\partial V(\phi,T)}{\partial \phi}
+ *     = \gamma \phi - \alpha \phi^2 + \lambda \phi^4
  *        - \dfrac{\partial a(\phi)}{\partial \phi}
  * \f]
  *
@@ -56,10 +56,9 @@
  *
  */
 double Vf(hydro_params p, double T, double this_phi) {
-  return  0.5*p.gamma*(T*T - p.T0*p.T0)*this_phi*this_phi
-    - p.alpha*T*this_phi*this_phi*this_phi/3.0
-    + 0.25*p.lambda*this_phi*this_phi*this_phi*this_phi
-    - p.V0;
+  return 0.5 * p.gamma * (T * T - p.T0 * p.T0) * this_phi * this_phi -
+         p.alpha * T * this_phi * this_phi * this_phi / 3.0 +
+         0.25 * p.lambda * this_phi * this_phi * this_phi * this_phi - p.V0;
 }
 
 /** First derivative of potential wrt \f$ \phi \f$ for given \f$ T \f$
@@ -71,9 +70,9 @@ double Vf(hydro_params p, double T, double this_phi) {
  *
  */
 double Vdf(hydro_params p, double T, double this_phi) {
-  return p.gamma*(T*T - p.T0*p.T0)*this_phi
-    - p.alpha*T*this_phi*this_phi
-    + p.lambda*this_phi*this_phi*this_phi;
+  return p.gamma * (T * T - p.T0 * p.T0) * this_phi -
+         p.alpha * T * this_phi * this_phi +
+         p.lambda * this_phi * this_phi * this_phi;
 }
 
 /** First derivative of potential wrt \f$ T \f$ for given \f$ T \f$ and
@@ -84,10 +83,9 @@ double Vdf(hydro_params p, double T, double this_phi) {
  *
  */
 double VTf(hydro_params p, double T, double this_phi) {
-  return p.gamma*T*this_phi*this_phi 
-    - p.alpha*this_phi*this_phi*this_phi/3.0;
+  return p.gamma * T * this_phi * this_phi -
+         p.alpha * this_phi * this_phi * this_phi / 3.0;
 }
-
 
 /** Second derivative of potential wrt \f$ T \f$ for given \f$ T \f$
  * and \f$ \phi \f$.
@@ -98,75 +96,69 @@ double VTf(hydro_params p, double T, double this_phi) {
  *
  */
 double VTTf(hydro_params p, double T, double this_phi) {
-  return p.gamma*this_phi*this_phi;
+  return p.gamma * this_phi * this_phi;
 }
 
 #else
 
 double Vf(hydro_params p, double T, double this_phi) {
-  return 0.5*p.gamma*this_phi*this_phi
-    - p.alpha*this_phi*this_phi*this_phi/3.0
-    + 0.25*p.lambda*this_phi*this_phi*this_phi*this_phi
-    - p.V0*this_phi*this_phi/(p.phi_0*p.phi_0)
-    *(3.-2.*this_phi/p.phi_0)*T*T*T*T - p.V0;
+  return 0.5 * p.gamma * this_phi * this_phi -
+         p.alpha * this_phi * this_phi * this_phi / 3.0 +
+         0.25 * p.lambda * this_phi * this_phi * this_phi * this_phi -
+         p.V0 * this_phi * this_phi / (p.phi_0 * p.phi_0) *
+             (3. - 2. * this_phi / p.phi_0) * T * T * T * T -
+         p.V0;
 }
 
 double Vdf(hydro_params p, double T, double this_phi) {
-  return p.gamma*this_phi
-    - p.alpha*this_phi*this_phi
-    + p.lambda*this_phi*this_phi*this_phi
-    - p.V0*this_phi/(p.phi_0*p.phi_0)
-    *(6.-6.*this_phi/p.phi_0)*T*T*T*T;
+  return p.gamma * this_phi - p.alpha * this_phi * this_phi +
+         p.lambda * this_phi * this_phi * this_phi -
+         p.V0 * this_phi / (p.phi_0 * p.phi_0) *
+             (6. - 6. * this_phi / p.phi_0) * T * T * T * T;
 }
 
 double VTf(hydro_params p, double T, double this_phi) {
-  return -4.*p.V0*this_phi*this_phi/(p.phi_0*p.phi_0)
-    *(3.-2.*this_phi/p.phi_0)*T*T*T;
+  return -4. * p.V0 * this_phi * this_phi / (p.phi_0 * p.phi_0) *
+         (3. - 2. * this_phi / p.phi_0) * T * T * T;
 }
 
 double VTTf(hydro_params p, double T, double this_phi) {
-  return -12.*p.V0*this_phi*this_phi/(p.phi_0*p.phi_0)
-    *(3.-2.*this_phi/p.phi_0)*T*T;
+  return -12. * p.V0 * this_phi * this_phi / (p.phi_0 * p.phi_0) *
+         (3. - 2. * this_phi / p.phi_0) * T * T;
 }
 #endif // !BAG
 
-
 /** Calculate potential for all sites and populate `Vprecalc`.
- * 
+ *
  * Except that doing it this way
  * does not encourage the compiler to fuse the loops.
- * 
- * Supply \f$ T \f$ and \f$ \phi \f$ at all sites 
+ *
+ * Supply \f$ T \f$ and \f$ \phi \f$ at all sites
  * using `T` and `phi` arrays.
  */
-void Vpot(hydro_params p,
-	  double *T,
-	  double *phi, double *Vprecalc) {
+void Vpot(hydro_params p, double *T, double *phi, double *Vprecalc) {
   int x;
 
-  for(x=1; x<=p.info_max; x++)  {
+  for (x = 1; x <= p.info_max; x++) {
     Vprecalc[x] = Vf(p, T[x], phi[x]);
   }
 
   halo_field(Vprecalc, p);
 }
 
-
 /** Calculate first derivative of potential wrt \f$ \phi \f$ for all
  * sites and populate `Vprecalc`.
- * 
+ *
  * Except that doing it this way
  * does not encourage the compiler to fuse the loops.
- * 
- * Supply \f$ T \f$ and \f$ \phi \f$ at all sites 
+ *
+ * Supply \f$ T \f$ and \f$ \phi \f$ at all sites
  * using `T` and `phi` arrays.
  */
-void Vdpot(hydro_params p,
-	    double *T,
-	    double *phi, double *Vprecalc) {
+void Vdpot(hydro_params p, double *T, double *phi, double *Vprecalc) {
   int x;
 
-  for(x=1; x<=p.info_max; x++)  {
+  for (x = 1; x <= p.info_max; x++) {
     Vprecalc[x] = Vdf(p, T[x], phi[x]);
   }
 

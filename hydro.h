@@ -1,16 +1,16 @@
 /** @file hydro.h
  *
  * Header file for C port of 1D spherical hydro code.
- * 
+ *
  * Contains the structs `hydro_params` and `hydro_fields`.
  * Also contains prototypes for all functions in the code.
  */
-#include <stdlib.h>
 #include <math.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <strings.h>
-#include <unistd.h>
 #include <time.h>
+#include <unistd.h>
 
 /** Uses the gaussian bubble profile, from initial.c.
  */
@@ -69,7 +69,8 @@ typedef struct {
    *
    *  For bag model
    *  \f[
-   *  \sigma=\frac{\left(\alpha \left(\alpha + \sqrt{\alpha^2 - 4 \gamma \lambda}
+   *  \sigma=\frac{\left(\alpha \left(\alpha + \sqrt{\alpha^2 - 4 \gamma
+   * \lambda}
    *                                  \right) -2\gamma \lambda \right)^{3/2}}
    *              {24 \lambda^{5/2}}
    *  \f]
@@ -78,7 +79,7 @@ typedef struct {
 
   /** Value of `phi` at the center of the nucleated bubble.
    *
-   * Read from the parameter file, if given as <=0 default to broken 
+   * Read from the parameter file, if given as <=0 default to broken
    * phase value at \f$T=T_N\f$.
    */
   double phimin;
@@ -92,13 +93,11 @@ typedef struct {
    */
   double R_critical;
 
-
   /** Scaled version of the critical radius.
    *
    * Used to stop bubbles from collapsing when necessary.
    */
   double R_scaled;
-
 
   /** Used to rescale bubble size
    */
@@ -114,7 +113,7 @@ typedef struct {
   /** Sets the initial bubble either to Gaussian or tanh-profile.
    */
   int initial;
-  
+
   double xxwall;
 
   /** Cubic potential parameter \f$ A \f$.
@@ -128,7 +127,7 @@ typedef struct {
   /** Quadratic potential parameter \f$ \gamma \f$.
    */
   double gamma;
-  
+
   /** Nucleation temperature \f$ T_N \f$ used to initialise the
    *  simulation.
    */
@@ -150,7 +149,7 @@ typedef struct {
 
   /** Constant in potential term.
    *
-   * Calculated s.t \f$V(\phi_b,T=0)=0\f$ 
+   * Calculated s.t \f$V(\phi_b,T=0)=0\f$
    * or s.t \f$ V_B(\phi_b)=0\f$ for BAG
    */
   double V0;
@@ -158,8 +157,8 @@ typedef struct {
   /** Broken phase value of phi in the bag model.
    */
   double phi_0;
-#endif //BAG
-  
+#endif // BAG
+
   /** This parameter is updated each step and gives the largest lattice index
    * to be evolved at each step given that information cannot travel faster
    * than the speed of light.
@@ -168,12 +167,11 @@ typedef struct {
    */
   int info_max;
 
-  
 } hydro_params;
 
 /** Struct containing the fields defined on the lattice that we track
  * at every timestep.
- * 
+ *
  * Scalar field fields:
  *
  * `phi`, `phi_old`, `pi`, `pi_future`.
@@ -243,7 +241,6 @@ typedef struct {
   double *W;
 } hydro_fields;
 
-
 // alloc.c
 
 void alloc_fields(hydro_fields *f, hydro_params p);
@@ -256,7 +253,6 @@ void evolve_backstep(hydro_fields f, hydro_params p);
 void evolve_field(hydro_fields f, hydro_params p);
 void evolve_hydro(hydro_fields f, hydro_params p);
 
-
 // potential.c
 
 double Vf(hydro_params p, double T, double this_phi);
@@ -266,7 +262,6 @@ double VTTf(hydro_params p, double T, double this_phi);
 void Vpot(hydro_params p, double *T, double *phi, double *Vprecalc);
 void Vdpot(hydro_params p, double *T, double *phi, double *Vprecalc);
 
-
 // energy.c
 
 double total_energy(hydro_fields f, hydro_params p);
@@ -274,7 +269,6 @@ double gradient_energy(hydro_fields f, hydro_params p);
 double kinetic_energy(hydro_fields f, hydro_params p);
 
 void dump_energy(hydro_fields f, hydro_params p);
-
 
 // eos.c
 
@@ -296,7 +290,6 @@ void create_gaussian_bubble(hydro_fields f, hydro_params p);
 void create_tanh_bubble(hydro_fields f, hydro_params p);
 void create_tanh_droplet(hydro_fields f, hydro_params p);
 void create_fluid_blob(hydro_fields f, hydro_params p);
-
 
 // output.c
 
