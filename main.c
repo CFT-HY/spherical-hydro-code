@@ -108,12 +108,13 @@ int main(int argc, char *argv[])
     // in principle don't need to do it every time step
     if(step % p.interval == 0) {
       fwrite(&t, sizeof(double), 1, phi_fh);
-      fwrite(f.xc, sizeof(double), p.L, phi_fh);
-      fwrite(f.v, sizeof(double), p.L, phi_fh);
-      fwrite(f.phi, sizeof(double), p.L, phi_fh);
-      fwrite(f.T, sizeof(double), p.L, phi_fh);
+      // need to shift because the zero index of these arrays is the halo
+      fwrite(&f.xc[1], sizeof(double), p.L, phi_fh);
+      fwrite(&f.v[1], sizeof(double), p.L, phi_fh);
+      fwrite(&f.phi[1], sizeof(double), p.L, phi_fh);
+      fwrite(&f.T[1], sizeof(double), p.L, phi_fh);
 #ifdef WITH_E
-      fwrite(f.E, sizeof(double), p.L, phi_fh);
+      fwrite(&f.E[1], sizeof(double), p.L, phi_fh);
 #endif //WITH_E
     }
       
