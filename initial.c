@@ -62,13 +62,13 @@ void create_gaussian_bubble(hydro_fields f, hydro_params p) {
 
   int x;
 
-  for(x = 0; x < p.L; x++) {
+  for(x = 1; x <= p.L; x++) {
     // "Fish ladder:"
     // The edge of the coordinate; xxwall is set in
     // main.c to avoid problems in the origin
-    f.xe[x] = -1.0*p.xxwall + (x-0.0)*p.dx;
+    f.xe[x] = -1.0*p.xxwall + (x-1-0.0)*p.dx;
     // The centre of the coordinate
-    f.xc[x] = -1.0*p.xxwall + (x-0.5)*p.dx;
+    f.xc[x] = -1.0*p.xxwall + (x-1-0.5)*p.dx;
 
     f.phi[x] = p.phimin*exp(-1.0*(f.xc[x] + p.xxwall + 0.5*p.dx)
 				*(f.xc[x] + p.xxwall + 0.5*p.dx)
@@ -109,11 +109,11 @@ void create_tanh_bubble(hydro_fields f, hydro_params p) {
 
   int x;
 
-  for(x = 0; x < p.L; x++) {
+  for(x = 1; x <= p.L; x++) {
     // The edge of the coordinate
-    f.xe[x] = -1.0*p.xxwall + (x-0.0)*p.dx;
+    f.xe[x] = -1.0*p.xxwall + (x-1-0.0)*p.dx;
     // The centre of the coordinate
-    f.xc[x] = -1.0*p.xxwall + (x-0.5)*p.dx;
+    f.xc[x] = -1.0*p.xxwall + (x-1-0.5)*p.dx;
 
     /** The shape of /f$ \phi /f$ is the only thing changed here.
      */
@@ -155,11 +155,11 @@ void create_tanh_droplet(hydro_fields f, hydro_params p) {
 
   int x;
 
-  for(x = 0; x < p.L; x++) {
+  for(x = 1; x <= p.L; x++) {
     // The edge of the coordinate
-    f.xe[x] = -1.0*p.xxwall + (x-0.0)*p.dx;
+    f.xe[x] = -1.0*p.xxwall + (x-1-0.0)*p.dx;
     // The centre of the coordinate
-    f.xc[x] = -1.0*p.xxwall + (x-0.5)*p.dx;
+    f.xc[x] = -1.0*p.xxwall + (x-1-0.5)*p.dx;
 
     /** The sign and the argument of \f$ \tanh{} \f$ are the only things
      * changed in \f$ \phi \f$.
@@ -197,9 +197,9 @@ void create_fluid_blob(hydro_fields f, hydro_params p) {
 
   int x;
 
-  for(x = 0; x < p.L; x++) {
-    f.xe[x] = -1.0*p.xxwall + (x-0.0)*p.dx;
-    f.xc[x] = -1.0*p.xxwall + (x-0.5)*p.dx;
+  for(x = 1; x <= p.L; x++) {
+    f.xe[x] = -1.0*p.xxwall + (x-1-0.0)*p.dx;
+    f.xc[x] = -1.0*p.xxwall + (x-1-0.5)*p.dx;
 
     // f.phi[x] = 0.0;
     f.phi[x]=p.phimin;

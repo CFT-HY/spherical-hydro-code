@@ -74,14 +74,11 @@ int main(int argc, char *argv[])
     exit(2);
   }
   // create_fluid_blob(f,p);
-  int **nb;
 
-  nb = init_nb(p);
-
-  fprintf(stderr, "- Initialised neighbour lookup table.\n");
+  halo_all_fields(f, p);
 
   fprintf(stderr, "Initial avg energy per site: %g\n", 
-	  total_energy(f, nb, p));
+	  total_energy(f, p));
 
   // Output headers
   // printf("Step\ttime\tenergy\twallps\n");
@@ -98,7 +95,7 @@ int main(int argc, char *argv[])
   }
 
   // Step back for leapfrog initial conds
-  evolve_backstep(f, nb, p);
+  evolve_backstep(f, p);
 
 
   // Record how many lattice sites in output file, to keep self contained
@@ -121,22 +118,24 @@ int main(int argc, char *argv[])
     }
       
     // Do field step
-    evolve_field(f, nb, p);
+    evolve_field(f, p);
 
 #ifndef SCALAR
     // Advection of state variables
+
 #ifdef VANLEER
-    van_leer_E(f,nb,p);
-    van_leer_Z(f,nb,p);
+    van_leer_E(f, p);
+    van_leer_Z(f, p);
 #else
-    donor_E(f, nb, p);
-    donor_Z(f, nb, p);
+    donor_E(f, p);
+    donor_Z(f, p);
 #endif //VANLEER
-    // Calculate EOS
+  
+// Calculate EOS
     eq_of_state(f, p);
 
     // Do the hydro bits
-    evolve_hydro(f, nb, p);
+    evolve_hydro(f, p);
 
     // Solve for T
     find_Ta(f, p);
@@ -157,23 +156,23 @@ int main(int argc, char *argv[])
     if(step % 100 == 0)
       fprintf(stderr,"%04d\t%6lf\t%6lf\t%6lf\t%6lf\t%6lf\t%6lf\t%6lf\t%6g\t%6g\n",
 	      step, t,
-	      total_energy(f, nb, p), 
+	      total_energy(f, p), 
 	      wallpos(f, p),
 	      get_gamma_max(f, p),
 	      get_s_max(f,p),
 	      get_T_min(f,p),
 	      wallpos(f, p)/t,
-	      gradient_energy(f,nb,p),
-	      kinetic_energy(f,nb,p));
+	      gradient_energy(f, p),
+	      kinetic_energy(f, p));
     
   } // main loop ends here
 
   fclose(phi_fh);
 
   // Energy at the end of the simulation, as in energy.c
-  dump_energy(f, nb, p);
+  dump_energy(f, p);
+  
   // Clean up memory
-  free_nb(nb, p);
   free_fields(&f);
 
   

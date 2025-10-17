@@ -11,7 +11,7 @@
  * 1+1D spherical fortran code, which might explain the strange
  * way of performing the calculation.
  */
-double total_energy(hydro_fields f, int **nb, hydro_params p) {
+double total_energy(hydro_fields f, hydro_params p) {
 
   int x;
 
@@ -23,9 +23,9 @@ double total_energy(hydro_fields f, int **nb, hydro_params p) {
   double kinphi = 0.0;
   double grdphi = 0.0;
 
-  for(x = 0; x < p.L; x++) {
+  for(x = 1; x <= p.L; x++) {
     vol = f.xe[x]*f.xe[x]*f.xe[x] 
-      - f.xe[nb[x][1]]*f.xe[nb[x][1]]*f.xe[nb[x][1]];
+      - f.xe[x-1]*f.xe[x-1]*f.xe[x-1];
 
     // rest energy
     restE += f.E[x]/f.W[x]*vol;
@@ -37,13 +37,14 @@ double total_energy(hydro_fields f, int **nb, hydro_params p) {
     kinphi += 0.5*f.pi_future[x]*f.pi_future[x]*vol;
 
     // gradient term
-    grdphi += 0.125*((f.phi[nb[x][0]] - f.phi[nb[x][1]])/p.dx)
-      *((f.phi[nb[x][0]] - f.phi[nb[x][1]])/p.dx)*vol;
+    grdphi += 0.125*((f.phi[x+1] - f.phi[x-1])/p.dx)
+      *((f.phi[x+1] - f.phi[x-1])/p.dx)*vol;
+
 
   }
 
   // Cast here
-  vol = (double)(f.xe[p.L-1]*f.xe[p.L-1]*f.xe[p.L-1]);
+  vol = (double)(f.xe[p.L]*f.xe[p.L]*f.xe[p.L]);
 
   Etot = (restE+kinE+kinphi+grdphi);
 
@@ -57,7 +58,7 @@ double total_energy(hydro_fields f, int **nb, hydro_params p) {
 
 /** Compute the total kinetic energy in the fluid.
  */
-double kinetic_energy(hydro_fields f, int **nb, hydro_params p) {
+double kinetic_energy(hydro_fields f, hydro_params p) {
 
   int x;
 
@@ -69,9 +70,9 @@ double kinetic_energy(hydro_fields f, int **nb, hydro_params p) {
   double kinphi = 0.0;
   double grdphi = 0.0;
 
-  for(x = 0; x < p.L; x++) {
+  for(x = 1; x <= p.L; x++) {
     vol = f.xe[x]*f.xe[x]*f.xe[x] 
-      - f.xe[nb[x][1]]*f.xe[nb[x][1]]*f.xe[nb[x][1]];
+      - f.xe[x-1]*f.xe[x-1]*f.xe[x-1];
 
     // rest energy
     restE += f.E[x]/f.W[x]*vol;
@@ -89,7 +90,7 @@ double kinetic_energy(hydro_fields f, int **nb, hydro_params p) {
   }
 
   // Cast here
-  vol = (double)(f.xe[p.L-1]*f.xe[p.L-1]*f.xe[p.L-1]);
+  vol = (double)(f.xe[p.L]*f.xe[p.L]*f.xe[p.L]);
 
   Etot = (restE+kinE+kinphi+grdphi);
 
@@ -103,7 +104,7 @@ double kinetic_energy(hydro_fields f, int **nb, hydro_params p) {
 
 /** Compute the energy in gradients of phi.
  */
-double gradient_energy(hydro_fields f, int **nb, hydro_params p) {
+double gradient_energy(hydro_fields f, hydro_params p) {
 
   int x;
 
@@ -115,9 +116,9 @@ double gradient_energy(hydro_fields f, int **nb, hydro_params p) {
   double kinphi = 0.0;
   double grdphi = 0.0;
 
-  for(x = 0; x < p.L; x++) {
+  for(x = 1; x <= p.L; x++) {
     vol = f.xe[x]*f.xe[x]*f.xe[x] 
-      - f.xe[nb[x][1]]*f.xe[nb[x][1]]*f.xe[nb[x][1]];
+      - f.xe[x-1]*f.xe[x-1]*f.xe[x-1];
 
     // rest energy
     restE += f.E[x]/f.W[x]*vol;
@@ -129,17 +130,18 @@ double gradient_energy(hydro_fields f, int **nb, hydro_params p) {
     //    kinphi += 0.5*f.pi_future[x]*f.pi_future[x]*vol;
 
     // gradient term
-    grdphi += 0.125*((f.phi[nb[x][0]] - f.phi[nb[x][1]])/p.dx)
-      *((f.phi[nb[x][0]] - f.phi[nb[x][1]])/p.dx)*vol;
+    grdphi += 0.125*((f.phi[x+1] - f.phi[x-1])/p.dx)
+      *((f.phi[x+1] - f.phi[x-1])/p.dx)*vol;
 
-  }
+    }
 
   // Cast here
-  vol = (double)(f.xe[p.L-1]*f.xe[p.L-1]*f.xe[p.L-1]);
+  vol = (double)(f.xe[p.L]*f.xe[p.L]*f.xe[p.L]);
 
   Etot = (restE+kinE+kinphi+grdphi);
 
   //  return Etot/vol;
+
 
 #ifndef SCALAR
   // not sure why divide by restE here, but ok
@@ -155,7 +157,7 @@ double gradient_energy(hydro_fields f, int **nb, hydro_params p) {
 
 /** Print out all arrays to stdout!
  */
-void dump_energy(hydro_fields f, int **nb, hydro_params p) {
+void dump_energy(hydro_fields f, hydro_params p) {
 
   int x;
 
@@ -167,9 +169,9 @@ void dump_energy(hydro_fields f, int **nb, hydro_params p) {
   double kinphi = 0.0;
   double grdphi = 0.0;
 
-  for(x = 0; x < p.L; x++) {
+  for(x = 1; x <= p.L; x++) {
     vol = f.xe[x]*f.xe[x]*f.xe[x] 
-      - f.xe[nb[x][1]]*f.xe[nb[x][1]]*f.xe[nb[x][1]];
+      - f.xe[x-1]*f.xe[x-1]*f.xe[x-1];
 
     // rest energy
     restE = f.E[x]/f.W[x]*vol;
@@ -181,8 +183,8 @@ void dump_energy(hydro_fields f, int **nb, hydro_params p) {
     kinphi = 0.5*f.pi_future[x]*f.pi_future[x]*vol;
 
     // gradient term
-    grdphi = 0.125*((f.phi[nb[x][0]] - f.phi[nb[x][1]])/p.dx)
-      *((f.phi[nb[x][0]] - f.phi[nb[x][1]])/p.dx)*vol;
+    grdphi = 0.125*((f.phi[x+1] - f.phi[x-1])/p.dx)
+      *((f.phi[x+1] - f.phi[x-1])/p.dx)*vol;
 
     //    printf("%lf %lf %lf %lf %lf %lf\n", f.xe[x], restE, kinE, kinphi, grdphi, f.phi[x]);
 

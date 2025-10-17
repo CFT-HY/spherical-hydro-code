@@ -144,9 +144,11 @@ void Vpot(hydro_params p,
 	  double *phi, double *Vprecalc) {
   int x;
 
-  for(x=0; x<p.info_max; x++)  {
+  for(x=1; x<=p.info_max; x++)  {
     Vprecalc[x] = Vf(p, T[x], phi[x]);
   }
+
+  halo_field(Vprecalc, p);
 }
 
 
@@ -164,7 +166,9 @@ void Vdpot(hydro_params p,
 	    double *phi, double *Vprecalc) {
   int x;
 
-  for(x=0; x<p.info_max; x++)  {
+  for(x=1; x<=p.info_max; x++)  {
     Vprecalc[x] = Vdf(p, T[x], phi[x]);
   }
+
+  halo_field(Vprecalc, p);
 }

@@ -11,19 +11,21 @@
  * 
  * Straight from fortran.
  */
-void evolve_backstep(hydro_fields f, int **nb, hydro_params p) {
+void evolve_backstep(hydro_fields f, hydro_params p) {
 
   int x;
 
-  for(x = 0; x < p.L; x++)
+  for(x = 1; x <= p.L; x++)
     f.pi[x] = f.pi_future[x] - 0.5*p.dt/(f.xc[x]*f.xc[x]*p.dx*p.dx)
-      * (f.xe[x]*f.xe[x]*(f.phi[nb[x][0]] - f.phi[x]) 
-	 - f.xe[nb[x][1]]*f.xe[nb[x][1]]*(f.phi[x] - f.phi[nb[x][1]]))
+      * (f.xe[x]*f.xe[x]*(f.phi[x+1] - f.phi[x]) 
+	 - f.xe[x-1]*f.xe[x-1]*(f.phi[x] - f.phi[x-1]))
       + 0.125*(p.dt/p.dx/f.xc[x])*(p.dt/p.dx/f.xc[x])
-      * (f.xe[x]*f.xe[x]*(f.pi_future[nb[x][0]] - f.pi_future[x]) 
-	 - f.xe[nb[x][1]]*f.xe[nb[x][1]]*(f.pi_future[x] - f.pi_future[nb[x][1]]))
+      * (f.xe[x]*f.xe[x]*(f.pi_future[x+1] - f.pi_future[x]) 
+	 - f.xe[x-1]*f.xe[x-1]*(f.pi_future[x] - f.pi_future[x-1]))
       + 0.5*p.dt*Vdf(p, f.T[x], f.phi[x] - 0.25*p.dt*f.pi_future[x]);
 
+
+  halo_field(f.pi, p);
 }
 
 
@@ -33,7 +35,7 @@ void evolve_backstep(hydro_fields f, int **nb, hydro_params p) {
  * 
  * Straight from fortran, except set v = 0 explicitly rather than in wrap
  */
-void evolve_field(hydro_fields f, int **nb, hydro_params p) {
+void evolve_field(hydro_fields f, hydro_params p) {
   
   // Slow and not strictly necessary, see comments in eos.c
   double *Vdold = (double *)malloc(p.L*sizeof(double));
@@ -46,7 +48,7 @@ void evolve_field(hydro_fields f, int **nb, hydro_params p) {
   Vdpot(p, f.T, f.phi, Vdold);
 
   // Move conjugate momentum (leapfrog)
-  for(x = 0; x < p.info_max; x++) {
+  for(x = 1; x <= p.info_max; x++) {
     piold = f.pi[x];
 
     // first-order viscosity term
@@ -60,24 +62,24 @@ void evolve_field(hydro_fields f, int **nb, hydro_params p) {
 #ifdef DIMENSIONLESS
     // Evolve momentum, badly
     f.pi[x] = ( (1+s)*f.pi[x]
-		+ p.dt*( (f.xe[x]*f.xe[x]*(f.phi[nb[x][0]] - f.phi[x])
-			  - f.xe[nb[x][1]]*f.xe[nb[x][1]]
-			  *(f.phi[x] - f.phi[nb[x][1]]))
+		+ p.dt*( (f.xe[x]*f.xe[x]*(f.phi[x+1] - f.phi[x])
+			  - f.xe[x-1]*f.xe[x-1]
+			  *(f.phi[x] - f.phi[x-1]))
 			 /(f.xc[x]*f.xc[x]*p.dx*p.dx) 
 			 - Vdold[x] - 0.5*(p.C*f.phi[x]*f.phi[x]/f.T[x])*f.W[x]
-			 *(f.v[nb[x][1]]*(f.phi[x]-f.phi[nb[x][1]])
-			   + f.v[x]*(f.phi[nb[x][0]] - f.phi[x]))/p.dx
+			 *(f.v[x-1]*(f.phi[x]-f.phi[x-1])
+			   + f.v[x]*(f.phi[x+1] - f.phi[x]))/p.dx
 			 ))/(1-s);
 #else
     // solving EOM, Jacobians etc in place
     // Evolve momentum, badly
     f.pi[x] = + ( (1+s)*f.pi[x]
-		  + p.dt*( (f.xe[x]*f.xe[x]*(f.phi[nb[x][0]] - f.phi[x])
-			  - f.xe[nb[x][1]]*f.xe[nb[x][1]]*(f.phi[x] - f.phi[nb[x][1]]))
+		  + p.dt*( (f.xe[x]*f.xe[x]*(f.phi[x+1] - f.phi[x])
+			  - f.xe[x-1]*f.xe[x-1]*(f.phi[x] - f.phi[x-1]))
 			 /(f.xc[x]*f.xc[x]*p.dx*p.dx) 
 			 - Vdold[x] - 0.5*p.C*f.W[x]
-			 *(f.v[nb[x][1]]*(f.phi[x]-f.phi[nb[x][1]])
-			   + f.v[x]*(f.phi[nb[x][0]] - f.phi[x]))/p.dx
+			 *(f.v[x-1]*(f.phi[x]-f.phi[x-1])
+			   + f.v[x]*(f.phi[x+1] - f.phi[x]))/p.dx
 			 ))/(1-s);
 #endif
 
@@ -117,12 +119,17 @@ void evolve_field(hydro_fields f, int **nb, hydro_params p) {
  
   }
 
+  halo_field(f.pi, p);
+  halo_field(f.pi_future, p);
+
   // Move field (leapfrog)
-  for(x = 0; x < p.info_max; x++) {
+  for(x = 1; x <= p.info_max; x++) {
     f.phiold[x] = f.phi[x];
     f.phi[x] = f.phi[x] + p.dt*f.pi[x];
   }
 
+  halo_field(f.phiold, p);
+  halo_field(f.phi, p);
 
   free(Vdold);
 }
@@ -156,7 +163,7 @@ void evolve_field(hydro_fields f, int **nb, hydro_params p) {
  *
  */
 
-void evolve_hydro(hydro_fields f, int **nb, hydro_params p) {
+void evolve_hydro(hydro_fields f, hydro_params p) {
 
   int x;
   
@@ -177,13 +184,17 @@ void evolve_hydro(hydro_fields f, int **nb, hydro_params p) {
   // phi lives inside zones, Z lives on zone boundaries
   // phi is half a timestep ahead of Z (being zonal)
   // therefore the phi that Z sees is phiav, and the gradient of phi is dxphi
-  for(x = 0; x < p.info_max; x++) {
-    dxphi[x] = 0.5*(f.phiold[nb[x][0]] + f.phi[nb[x][0]] 
+  for(x = 1; x <= p.info_max; x++) {
+    dxphi[x] = 0.5*(f.phiold[x+1] + f.phi[x+1] 
 		    - f.phiold[x] - f.phi[x])/p.dx;
     phiav[x] = 0.5*(f.phiold[x] + f.phi[x]);
-    phimid[x] =  0.25*(f.phiold[nb[x][0]] + f.phi[nb[x][0]]
+    phimid[x] =  0.25*(f.phiold[x+1] + f.phi[x+1]
 			   + f.phiold[x] + f.phi[x]);
   }
+
+  halo_field(dxphi, p);
+  halo_field(phiav, p);
+  halo_field(phimid, p);
 
   // Reflective BC's wrap
   dxphi[0] = 0.0;
@@ -193,33 +204,33 @@ void evolve_hydro(hydro_fields f, int **nb, hydro_params p) {
 
   
   // Field-fluid interaction and artificial viscosity for 'E'
-  for(x = 0; x < p.info_max; x++) {
+  for(x = 1; x <= p.info_max; x++) {
 
    
 #ifdef DIMENSIONLESS
     // evolve Z (eq 10 of 9512202)
-    f.Z[x] = f.Z[x] - p.dt*0.5*((p.C*phimid[x]*phimid[x]/f.T[x])*(f.W[x] + f.W[nb[x][0]]) \
+    f.Z[x] = f.Z[x] - p.dt*0.5*((p.C*phimid[x]*phimid[x]/f.T[x])*(f.W[x] + f.W[x+1]) \
 				// eta times boundary centred gamma
-				*(0.5*(f.pi[x] + f.pi[nb[x][0]]) 
+				*(0.5*(f.pi[x] + f.pi[x+1]) 
 				   + f.v[x]*dxphi[x] )			\
 				// boundary centred pi, v*grad(phi)
-				+(Vdmid[x] + Vdmid[nb[x][0]])) * dxphi[x];
+				+(Vdmid[x] + Vdmid[x+1])) * dxphi[x];
                                 //  SPAT'Y recentred potential times grad(phi)
 #else
     // evolve Z (eq 10 of 9512202)
-    f.Z[x] = f.Z[x] - p.dt*0.5*(p.C*(f.W[x] + f.W[nb[x][0]]) \
+    f.Z[x] = f.Z[x] - p.dt*0.5*(p.C*(f.W[x] + f.W[x+1]) \
 				// eta times boundary centred gamma
-				*(0.5*(f.pi[x] + f.pi[nb[x][0]]) 
+				*(0.5*(f.pi[x] + f.pi[x+1]) 
 				   + f.v[x]*dxphi[x] )			\
 				// boundary centred pi, v*grad(phi)
-				+(Vdmid[x] + Vdmid[nb[x][0]])) * dxphi[x];
+				+(Vdmid[x] + Vdmid[x+1])) * dxphi[x];
                                 //  SPAT'Y recentred potential times grad(phi)
 #endif
 
 
     // zone centred gamma times (already zone centred) pi
     // plus v*grad(phi) which is all zone centred
-    gpi = f.W[x]*(f.pi[x] + 0.5*(f.v[nb[x][1]]*dxphi[nb[x][1]] 
+    gpi = f.W[x]*(f.pi[x] + 0.5*(f.v[x-1]*dxphi[x-1] 
 				  + f.v[x]*dxphi[x]));
     // in above, could change nb[x][1] to nb[x][0] from fortran
     // for both v and dxphi
@@ -234,7 +245,7 @@ void evolve_hydro(hydro_fields f, int **nb, hydro_params p) {
     // first term is coupling to scalar field, second is potential
 #endif
 
-    dv = f.v[x] - f.v[nb[x][1]];
+    dv = f.v[x] - f.v[x-1];
 
     // D term deleted in the following four lines
     if (dv < 0)
@@ -247,15 +258,17 @@ void evolve_hydro(hydro_fields f, int **nb, hydro_params p) {
 
   }
 
-
+  halo_field(f.Z, p);
+  halo_field(f.E, p);
+  halo_field(Q, p);
 
   // Pressure acceleration (and artificial viscosity for 'Z')
   // W&M sec 2.4.12
-  for(x = 0; x < p.info_max; x++) {
+  for(x = 1; x <= p.info_max; x++) {
 
     // Q term related to artificial viscosity; otherwise W&M eq (2.103)
-    f.Z[x] = f.Z[x] - p.dt*(f.p[nb[x][0]]- f.p[x] 
-			    + Q[nb[x][0]] - Q[x])/p.dx;
+    f.Z[x] = f.Z[x] - p.dt*(f.p[x+1]- f.p[x] 
+			    + Q[x+1] - Q[x])/p.dx;
 
     // update velocity v; denominator is W&M eq (2.85)
     // but note grid is Eulerian and D=0
@@ -264,25 +277,27 @@ void evolve_hydro(hydro_fields f, int **nb, hydro_params p) {
     // Following line was: U = 2.0*f.Z[x] / (f.kappa[x]*(f.E[x] + f.E[nb[x][0]]) );
     // seems to have been a centering error, giving asymmetric evolution in +/- directions. MBH Jan 2023
     // DJW remark: cf lines 1953-1954 in hydroQTr.f
-    U = 2.0*f.Z[x] / (f.kappa[x]*f.E[x] + f.kappa[nb[x][0]]*f.E[nb[x][0]]);
+    U = 2.0*f.Z[x] / (f.kappa[x]*f.E[x] + f.kappa[x+1]*f.E[x+1]);
 
     // three velocity
     f.v[x] = U/sqrt(1.0 + U*U);
   }
 
-
   // Boundary conditions require this, if we don't do "wrap"
-  f.Z[0] = 0.0;
-  f.v[0] = 0.0;
+  f.Z[1] = 0.0;
+  f.v[1] = 0.0;
+
+  halo_field(f.Z, p);
+  halo_field(f.v, p);
 
 
   // Original comment: "Obtain boost factor W and pressure work on boost"  
-  for(x = 0; x < p.info_max; x++) {
+  for(x = 1; x <= p.info_max; x++) {
     Wold[x] = f.W[x];
 
     // Calculate new zone-centred boost factor
     // this is just a repeat of what we did above...
-    inner = (0.5*(f.Z[nb[x][1]] + f.Z[x])) / (f.kappa[x]*f.E[x]);
+    inner = (0.5*(f.Z[x-1] + f.Z[x])) / (f.kappa[x]*f.E[x]);
 
     // inner*inner should equal U^2 + U[nb[x][1]]^2
     // to give the zone centred gamma factor
@@ -296,15 +311,17 @@ void evolve_hydro(hydro_fields f, int **nb, hydro_params p) {
 
   }
 
+  halo_field(f.W, p);
+  halo_field(f.E, p);
 
   // Pressure work on divergence
   // Original comment: "Like CW, use time-averaged  W,  but new  v."
-  for(x = 0; x < p.info_max; x++) {
+  for(x = 1; x <= p.info_max; x++) {
 
     // Velocity times area (boundary coord squared)
-    //times poor man's volume gamma
+    // times (approximate?) body-centred gamma
     Wv[x] = f.v[x]*f.xe[x]*f.xe[x]
-      *(f.W[x] + f.W[nb[x][0]])/2.0;
+      *(f.W[x] + f.W[x+1])/2.0;
     // this is W*V, we calculate
   
       // previously (why Wold is here, no idea):
@@ -316,11 +333,14 @@ void evolve_hydro(hydro_fields f, int **nb, hydro_params p) {
   // Reflective BC's wrap
   Wv[0] = 0.0;
 
+  halo_field(Wv, p);
+
+
   // (grad w)/dx
-  for(x = 0; x < p.info_max; x++) {
+  for(x = 1; x <= p.info_max; x++) {
 
     // W&M (2.92) and (2.93) combined: divergence
-    s = (Wv[x] - Wv[nb[x][1]])/p.dx;
+    s = (Wv[x] - Wv[x-1])/p.dx;
     // divide by zone volume times zone centred boost (previously W[x] + Wold[x], not sure why)
     s = s/(f.xc[x]*f.xc[x]);
 
@@ -333,6 +353,8 @@ void evolve_hydro(hydro_fields f, int **nb, hydro_params p) {
     // similar to E*exp(-2.0*s);
     f.E[x] = f.E[x]*(1-s)/(1+s);
   }
+
+  halo_field(f.E, p);
 
 
   // Clean up memory. Surely we don't need all these temporary arrays?

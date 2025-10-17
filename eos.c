@@ -60,7 +60,7 @@ void find_Ta(hydro_fields f, hydro_params p) {
 
   double Tfix;
 
-  for(x=0; x<p.info_max; x++) {
+  for(x=1; x<=p.info_max; x++) {
 #ifdef BAG
     // Second term in power is just the potential,
     // should we just create an array here?
@@ -95,6 +95,8 @@ void find_Ta(hydro_fields f, hydro_params p) {
     f.T[x] = sqrt(1.0/6.0/p.gdeg * (0.5*p.gamma*f.phi[x]*f.phi[x] + sqrt(Tfix)));
 #endif // BAG
   }
+
+  halo_field(f.T, p);
 }
 
 
@@ -120,7 +122,7 @@ void eq_of_state(hydro_fields f, hydro_params p) {
 
   Vpot(p, f.T, f.phi, Vnew);
 
-  for(x = 0; x < p.info_max; x++) {
+  for(x = 1; x <= p.info_max; x++) {
     
     if(f.E[x] < tolE*f.W[x]*3.0*p.gdeg*f.T[x]*f.T[x]*f.T[x]*f.T[x]) {
       fprintf(stderr,"E getting dangerously small due to -ve V cont.\n");
@@ -132,6 +134,9 @@ void eq_of_state(hydro_fields f, hydro_params p) {
     f.kappa[x] = 1.0 + f.W[x]*f.p[x]/f.E[x];
   }
   
+  halo_field(f.p, p);
+  halo_field(f.kappa, p);
+
   free(Vnew);
 
 }

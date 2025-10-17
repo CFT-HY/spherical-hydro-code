@@ -249,14 +249,12 @@ typedef struct {
 void alloc_fields(hydro_fields *f, hydro_params p);
 void zero_fields(hydro_fields f, hydro_params p);
 void free_fields(hydro_fields *f);
-int **init_nb(hydro_params p);
-void free_nb(int **nb, hydro_params p);
 
 // evolve.c
 
-void evolve_backstep(hydro_fields f, int **nb, hydro_params p);
-void evolve_field(hydro_fields f, int **nb, hydro_params p);
-void evolve_hydro(hydro_fields f, int **nb, hydro_params p);
+void evolve_backstep(hydro_fields f, hydro_params p);
+void evolve_field(hydro_fields f, hydro_params p);
+void evolve_hydro(hydro_fields f, hydro_params p);
 
 
 // potential.c
@@ -271,11 +269,11 @@ void Vdpot(hydro_params p, double *T, double *phi, double *Vprecalc);
 
 // energy.c
 
-double total_energy(hydro_fields f, int **nb, hydro_params p);
-double gradient_energy(hydro_fields f, int **nb, hydro_params p);
-double kinetic_energy(hydro_fields f, int **nb, hydro_params p);
+double total_energy(hydro_fields f, hydro_params p);
+double gradient_energy(hydro_fields f, hydro_params p);
+double kinetic_energy(hydro_fields f, hydro_params p);
 
-void dump_energy(hydro_fields f, int **nb, hydro_params p);
+void dump_energy(hydro_fields f, hydro_params p);
 
 
 // eos.c
@@ -285,10 +283,10 @@ void eq_of_state(hydro_fields f, hydro_params p);
 
 // transport.c
 
-void donor_E(hydro_fields f, int **nb, hydro_params p);
-void donor_Z(hydro_fields f, int **nb, hydro_params p);
-void van_leer_E(hydro_fields f, int **nb, hydro_params p);
-void van_leer_Z(hydro_fields f, int **nb, hydro_params p);
+void donor_E(hydro_fields f, hydro_params p);
+void donor_Z(hydro_fields f, hydro_params p);
+void van_leer_E(hydro_fields f, hydro_params p);
+void van_leer_Z(hydro_fields f, hydro_params p);
 
 // initial.c
 
@@ -310,3 +308,7 @@ double get_T_min(hydro_fields f, hydro_params p);
 // parameters.c
 
 hydro_params get_parameters(char *infile);
+
+// comms.c
+void halo_field(double *field, hydro_params p);
+void halo_all_fields(hydro_fields f, hydro_params p);
