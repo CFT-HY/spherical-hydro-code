@@ -180,7 +180,7 @@ void evolve_hydro(hydro_fields f, hydro_params p) {
 
   double *Q = (double *)malloc(p.L * sizeof(double));
 
-  double gpi, dv, U, inner, s;
+  double gpi, dv, U, inner, s, Um;
 
   // phi lives inside zones, Z lives on zone boundaries
   // phi is half a timestep ahead of Z (being zonal)
@@ -264,6 +264,9 @@ void evolve_hydro(hydro_fields f, hydro_params p) {
   halo_field(f.E, p);
   halo_field(Q, p);
 
+  // previous site's 4-velocity, Z and v are zero at the origin anyway
+  Um = 0.0;
+
   // Pressure acceleration (and artificial viscosity for 'Z')
   // W&M sec 2.4.12
   for (x = 1; x <= p.info_max; x++) {
@@ -280,8 +283,15 @@ void evolve_hydro(hydro_fields f, hydro_params p) {
     // +/- directions. MBH Jan 2023 DJW remark: cf lines 1953-1954 in hydroQTr.f
     U = 2.0 * f.Z[x] / (f.kappa[x] * f.E[x] + f.kappa[x + 1] * f.E[x + 1]);
 
-    // three velocity
+    // three velocity, on zone edges like above U
     f.v[x] = U / sqrt(1.0 + U * U);
+
+    Wold[x] = f.W[x];
+
+    // body-centred gamma factor, W&M eq 2.88.
+    f.W[x] = sqrt(1 + 0.5*(U*U + Um*Um));
+
+    Um = U;
   }
 
   // Boundary conditions require this, if we don't do "wrap"
@@ -289,28 +299,30 @@ void evolve_hydro(hydro_fields f, hydro_params p) {
   f.v[1] = 0.0;
 
   halo_field(f.Z, p);
-  halo_field(f.v, p);
+  halo_field(f.v, p); 
+  halo_field(Wold, p);
+  halo_field(f.W, p);
 
   // Original comment: "Obtain boost factor W and pressure work on boost"
   for (x = 1; x <= p.info_max; x++) {
-    Wold[x] = f.W[x];
+    // Wold[x] = f.W[x];
 
     // Calculate new zone-centred boost factor
     // this is just a repeat of what we did above...
-    inner = (0.5 * (f.Z[x - 1] + f.Z[x])) / (f.kappa[x] * f.E[x]);
+    // inner = (0.5 * (f.Z[x - 1] + f.Z[x])) / (f.kappa[x] * f.E[x]);
 
     // inner*inner should equal U^2 + U[nb[x][1]]^2
     // to give the zone centred gamma factor
     // instead this uses the arithmetic mean (cf W&M eq 2.88)
-    f.W[x] = sqrt(1.0 + inner * inner);
+    // f.W[x] = sqrt(1.0 + inner * inner);
 
-    // This is W&M eq (2.89), poor man's way of doing the power
+    // This is W&M eq (2.89), 'cheap' way of doing the power
     s = (f.kappa[x] - 1) * (f.W[x] - Wold[x]) / (f.W[x] + Wold[x]);
     // sort of E*exp(-2.0*s)
     f.E[x] = f.E[x] * (1 - s) / (1 + s);
   }
 
-  halo_field(f.W, p);
+  // halo_field(f.W, p);
   halo_field(f.E, p);
 
   // Pressure work on divergence
@@ -342,7 +354,7 @@ void evolve_hydro(hydro_fields f, hydro_params p) {
 
     // by this stage s should have contributions from inside (2.91) and (2.93)
     // here we do the kappa multiplication and divide by 2 in preparation for
-    // the poor man's exponential we also divide by the common zone centred
+    // the 'cheap' exponential we also divide by the common zone centred
     // gamma factor
     s = s * (f.kappa[x] - 1.0) * p.dt / (2.0 * f.W[x]);
 
