@@ -317,9 +317,11 @@ void evolve_hydro(hydro_fields f, hydro_params p) {
     // f.W[x] = sqrt(1.0 + inner * inner);
 
     // This is W&M eq (2.89), 'cheap' way of doing the power
-    s = (f.kappa[x] - 1) * (f.W[x] - Wold[x]) / (f.W[x] + Wold[x]);
+    // s = (f.kappa[x] - 1) * (f.W[x] - Wold[x]) / (f.W[x] + Wold[x]);
     // sort of E*exp(-2.0*s)
-    f.E[x] = f.E[x] * (1 - s) / (1 + s);
+    // f.E[x] = f.E[x] * (1 - s) / (1 + s);
+    // Do it properly nowadays, the performance penalty is around 10%:
+    f.E[x] = f.E[x] * pow(Wold[x]/f.W[x], f.kappa[x] - 1);
   }
 
   // halo_field(f.W, p);
