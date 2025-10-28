@@ -3,15 +3,15 @@
  * Initial conditions for hydro evolution.
  *
  *
- * Bubbles are generally nucleated as blobs of scalar field with the 
+ * Bubbles are generally nucleated as blobs of scalar field with the
  * Gaussian ansatz. The value of the field at the centre of the blob is
  * is the broken-phase value of the scalar field,
  * \f[
- *  \phi_\text{min} = \frac{\alpha T_N + \sqrt{(\alpha T_N)^2 
+ *  \phi_\text{min} = \frac{\alpha T_N + \sqrt{(\alpha T_N)^2
  *                                      - 4 \lambda\gamma (T_N^2 - T_0^2)}}
  *                         {2\lambda}
  * \f]
- * 
+ *
  * The surface tension is
  * \f[
  *  \sigma = \frac{2\sqrt{2}}{81} \frac{\alpha^3}{\lambda^{5/2}}
@@ -19,7 +19,7 @@
  *
  * In the BAG model
  * \f[
- * \phi_\text{min} = \frac{\alpha + \sqrt{\alpha^2 
+ * \phi_\text{min} = \frac{\alpha + \sqrt{\alpha^2
  *                                      - 4 \lambda\gamma}}
  *                         {2\lambda}
  * \f]
@@ -50,37 +50,35 @@
  * Straight from fortran.
  */
 void create_gaussian_bubble(hydro_fields f, hydro_params p) {
-  
-  fprintf(stderr, \
-	  "** Initial conditions magic:\n" \
-	  "** sigmlo %g\n", p.surface_tension);
-  
 
-  fprintf(stderr, \
-	  "** phimin %g, R_critical %g, R_scaled %g\n", \
-	  p.phimin, p.R_critical, p.R_scaled);
+  fprintf(stderr,
+          "** Initial conditions magic:\n"
+          "** sigmlo %g\n",
+          p.surface_tension);
+
+  fprintf(stderr, "** phimin %g, R_critical %g, R_scaled %g\n", p.phimin,
+          p.R_critical, p.R_scaled);
 
   int x;
 
-  for(x = 0; x < p.L; x++) {
+  for (x = 1; x <= p.L; x++) {
     // "Fish ladder:"
     // The edge of the coordinate; xxwall is set in
     // main.c to avoid problems in the origin
-    f.xe[x] = -1.0*p.xxwall + (x-0.0)*p.dx;
+    f.xe[x] = -1.0 * p.xxwall + (x - 1 - 0.0) * p.dx;
     // The centre of the coordinate
-    f.xc[x] = -1.0*p.xxwall + (x-0.5)*p.dx;
+    f.xc[x] = -1.0 * p.xxwall + (x - 1 - 0.5) * p.dx;
 
-    f.phi[x] = p.phimin*exp(-1.0*(f.xc[x] + p.xxwall + 0.5*p.dx)
-				*(f.xc[x] + p.xxwall + 0.5*p.dx)
-			/2.0/(p.R_scaled*p.R_scaled) );
+    f.phi[x] = p.phimin * exp(-1.0 * (f.xc[x] + p.xxwall + 0.5 * p.dx) *
+                              (f.xc[x] + p.xxwall + 0.5 * p.dx) / 2.0 /
+                              (p.R_scaled * p.R_scaled));
 
     f.pi_future[x] = 0.0;
 
     f.T[x] = p.Tconst;
 
-    f.E[x] = 3.0*p.gdeg*f.T[x]*f.T[x]*f.T[x]*f.T[x]
-      + Vf(p, f.T[x], f.phi[x])
-      - f.T[x]*VTf(p, f.T[x], f.phi[x]);
+    f.E[x] = 3.0 * p.gdeg * f.T[x] * f.T[x] * f.T[x] * f.T[x] +
+             Vf(p, f.T[x], f.phi[x]) - f.T[x] * VTf(p, f.T[x], f.phi[x]);
 
     // For debugging purposes
     // fprintf(stderr,"xc = %lf fi = %lf E = %lf\n", xc[x], phi[x],E[x]);
@@ -89,7 +87,6 @@ void create_gaussian_bubble(hydro_fields f, hydro_params p) {
     f.v[x] = 0.0;
 
     f.W[x] = 1.0;
-
   }
 }
 
@@ -97,35 +94,31 @@ void create_gaussian_bubble(hydro_fields f, hydro_params p) {
  */
 
 void create_tanh_bubble(hydro_fields f, hydro_params p) {
-  
-  fprintf(stderr, \
-	  "** Initial conditions magic:\n" \
-	  "** sigmlo %g\n", p.surface_tension);
-  
 
-  fprintf(stderr, \
-	  "** phimin %g, R_critical %g, R_scaled %g\n", \
-	  p.phimin, p.R_critical, p.R_scaled);
+  fprintf(stderr,
+          "** Initial conditions magic:\n"
+          "** sigmlo %g\n",
+          p.surface_tension);
+
+  fprintf(stderr, "** phimin %g, R_critical %g, R_scaled %g\n", p.phimin,
+          p.R_critical, p.R_scaled);
 
   int x;
 
-  for(x = 0; x < p.L; x++) {
+  for (x = 1; x <= p.L; x++) {
     // The edge of the coordinate
-    f.xe[x] = -1.0*p.xxwall + (x-0.0)*p.dx;
+    f.xe[x] = -1.0 * p.xxwall + (x - 1 - 0.0) * p.dx;
     // The centre of the coordinate
-    f.xc[x] = -1.0*p.xxwall + (x-0.5)*p.dx;
+    f.xc[x] = -1.0 * p.xxwall + (x - 1 - 0.5) * p.dx;
 
     /** The shape of /f$ \phi /f$ is the only thing changed here.
      */
-    f.phi[x] = p.phimin/2*(1 - tanh(
-    	       (f.xc[x]-p.R_critical)/(p.l_w)));
+    f.phi[x] = p.phimin / 2 * (1 - tanh((f.xc[x] - p.R_critical) / (p.l_w)));
 
     f.pi_future[x] = 0.0;
 
-
-    f.E[x] = 3.0*p.gdeg*f.T[x]*f.T[x]*f.T[x]*f.T[x]
-      + Vf(p, f.T[x], f.phi[x])
-      - f.T[x]*VTf(p, f.T[x], f.phi[x]);
+    f.E[x] = 3.0 * p.gdeg * f.T[x] * f.T[x] * f.T[x] * f.T[x] +
+             Vf(p, f.T[x], f.phi[x]) - f.T[x] * VTf(p, f.T[x], f.phi[x]);
 
     // For debugging purposes
     // fprintf(stderr,"xc = %lf fi = %lf E = %lf\n", xc[x], phi[x],E[x]);
@@ -134,7 +127,6 @@ void create_tanh_bubble(hydro_fields f, hydro_params p) {
     f.v[x] = 0.0;
 
     f.W[x] = 1.0;
-
   }
 }
 
@@ -142,37 +134,34 @@ void create_tanh_bubble(hydro_fields f, hydro_params p) {
  */
 
 void create_tanh_droplet(hydro_fields f, hydro_params p) {
-  
-  fprintf(stderr, \
-	  "** Initial conditions magic:\n" \
-	  "** sigmlo %g\n", p.surface_tension);
-  
 
-  fprintf(stderr, \
-	  "** phimin %g, R_critical %g, R_scaled %g\n", \
-	  p.phimin, p.R_critical, p.R_scaled);
+  fprintf(stderr,
+          "** Initial conditions magic:\n"
+          "** sigmlo %g\n",
+          p.surface_tension);
+
+  fprintf(stderr, "** phimin %g, R_critical %g, R_scaled %g\n", p.phimin,
+          p.R_critical, p.R_scaled);
 
   int x;
 
-  for(x = 0; x < p.L; x++) {
+  for (x = 1; x <= p.L; x++) {
     // The edge of the coordinate
-    f.xe[x] = -1.0*p.xxwall + (x-0.0)*p.dx;
+    f.xe[x] = -1.0 * p.xxwall + (x - 1 - 0.0) * p.dx;
     // The centre of the coordinate
-    f.xc[x] = -1.0*p.xxwall + (x-0.5)*p.dx;
+    f.xc[x] = -1.0 * p.xxwall + (x - 1 - 0.5) * p.dx;
 
     /** The sign and the argument of \f$ \tanh{} \f$ are the only things
      * changed in \f$ \phi \f$.
      */
-    f.phi[x] = p.phimin/2*(1 + tanh(
-    				    (f.xc[x]-p.R_critical)/(p.l_w)));
+    f.phi[x] = p.phimin / 2 * (1 + tanh((f.xc[x] - p.R_critical) / (p.l_w)));
 
     f.pi_future[x] = 0.0;
 
     f.T[x] = p.Tconst;
 
-    f.E[x] = 3.0*p.gdeg*f.T[x]*f.T[x]*f.T[x]*f.T[x]
-      + Vf(p, f.T[x], f.phi[x])
-      - f.T[x]*VTf(p, f.T[x], f.phi[x]);
+    f.E[x] = 3.0 * p.gdeg * f.T[x] * f.T[x] * f.T[x] * f.T[x] +
+             Vf(p, f.T[x], f.phi[x]) - f.T[x] * VTf(p, f.T[x], f.phi[x]);
 
     // For debugging purposes
     // fprintf(stderr,"xc = %lf fi = %lf E = %lf\n", xc[x], phi[x],E[x]);
@@ -181,36 +170,33 @@ void create_tanh_droplet(hydro_fields f, hydro_params p) {
     f.v[x] = 0.0;
 
     f.W[x] = 1.0;
-
   }
 }
-
 
 /** Create spherical gaussian blob of fluid energy density, but all of
  * phi in broken phase.
  */
 void create_fluid_blob(hydro_fields f, hydro_params p) {
 
-  double T_dev = 0.9*(1.-p.Tconst);
+  double T_dev = 0.9 * (1. - p.Tconst);
 
   int x;
 
-  for(x = 0; x < p.L; x++) {
-    f.xe[x] = -1.0*p.xxwall + (x-0.0)*p.dx;
-    f.xc[x] = -1.0*p.xxwall + (x-0.5)*p.dx;
+  for (x = 1; x <= p.L; x++) {
+    f.xe[x] = -1.0 * p.xxwall + (x - 1 - 0.0) * p.dx;
+    f.xc[x] = -1.0 * p.xxwall + (x - 1 - 0.5) * p.dx;
 
     // f.phi[x] = 0.0;
-    f.phi[x]=p.phimin;
-    
+    f.phi[x] = p.phimin;
+
     f.pi_future[x] = 0.0;
 
-    f.T[x] = p.Tconst + T_dev*exp(-0.25*(f.xc[x] + p.xxwall + 0.5*p.dx)
-				  *(f.xc[x] + p.xxwall + 0.5*p.dx)
-				  /2.0/(p.R_scaled*p.R_scaled));
+    f.T[x] = p.Tconst + T_dev * exp(-0.25 * (f.xc[x] + p.xxwall + 0.5 * p.dx) *
+                                    (f.xc[x] + p.xxwall + 0.5 * p.dx) / 2.0 /
+                                    (p.R_scaled * p.R_scaled));
 
-    f.E[x] = 3.0*p.gdeg*f.T[x]*f.T[x]*f.T[x]*f.T[x]
-      + Vf(p, f.T[x], f.phi[x])
-      - f.T[x]*VTf(p, f.T[x], f.phi[x]);
+    f.E[x] = 3.0 * p.gdeg * f.T[x] * f.T[x] * f.T[x] * f.T[x] +
+             Vf(p, f.T[x], f.phi[x]) - f.T[x] * VTf(p, f.T[x], f.phi[x]);
 
     // For debugging purposes
     // fprintf(stderr,"xc = %lf fi = %lf E = %lf\n", xc[x], phi[x],E[x]);

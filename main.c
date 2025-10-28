@@ -1,49 +1,41 @@
 /** @file main.c
- * 
+ *
  * Execution entrypoint.
  */
 #include "hydro.h"
 
+int main(int argc, char *argv[]) {
 
-int main(int argc, char *argv[])
-{
-  
-  
-  fprintf(stderr,"Spherically symmetric hydro port\n");
+  fprintf(stderr, "Spherically symmetric hydro port\n");
 
   // Note that this is when main.c was rebuilt, not the whole thing!
   fprintf(stderr, "Built: %s %s\n", __DATE__, __TIME__);
 
-
-
-  if(argc !=2 && argc!=3) {
-    fprintf(stderr, "Usage: hydro <parameter file> [optional output file name]\n");
+  if (argc != 2 && argc != 3) {
+    fprintf(stderr,
+            "Usage: hydro <parameter file> [optional output file name]\n");
     return 100;
   }
 
   // Parse params from the filename specified on the command line
   hydro_params p = get_parameters(argv[1]);
 
-
   // factors of 1/r due to spherical geometry mean this has to scale
   // with dx to avoid disaster!
-  p.xxwall = -1.0*p.dx; // must not be -.5;
+  p.xxwall = -1.0 * p.dx; // must not be -.5;
 
   // effective degrees of freedom gstar now an input parameter
-  p.gdeg = p.gstar*M_PI*M_PI/90.0;
-
+  p.gdeg = p.gstar * M_PI * M_PI / 90.0;
 
   // Some things only become defined after 0th step so set to p.L to avoid nan's
-  p.info_max=p.L;
+  p.info_max = p.L;
 
-  
   // time iterate
   int step;
   double t = 0.0;
 
   // space iterate
   //  int x;
-
 
   hydro_fields f;
 
@@ -58,34 +50,30 @@ int main(int argc, char *argv[])
   fprintf(stderr, "- Zeroed fields.\n");
 
   // initial conditions
-  if(p.initial == INIT_TANH){
+  if (p.initial == INIT_TANH) {
     create_tanh_bubble(f, p);
-  }
-  else if(p.initial == INIT_GAUSS){
+  } else if (p.initial == INIT_GAUSS) {
     create_gaussian_bubble(f, p);
   }
   // adding in the droplet
-  else if(p.initial == INIT_DROPLET){
+  else if (p.initial == INIT_DROPLET) {
     create_tanh_droplet(f, p);
   }
   // this should never happen, but just in case:
-  else{
+  else {
     fprintf(stderr, "Error: Did not set initial shape. \n");
     exit(2);
   }
   // create_fluid_blob(f,p);
-  int **nb;
 
-  nb = init_nb(p);
+  halo_all_fields(f, p);
 
-  fprintf(stderr, "- Initialised neighbour lookup table.\n");
-
-  fprintf(stderr, "Initial avg energy per site: %g\n", 
-	  total_energy(f, nb, p));
+  fprintf(stderr, "Initial avg energy per site: %g\n", total_energy(f, p));
 
   // Print headers for the data, positioning fine-tuned s.t. \t = 4
-  fprintf(stderr, \
-	  "step\ttime\t    \ttotal energy\twallpos \tgamma_max \ts_max \t\tT_min \t\twallpos/time\tgradient energy kinetic energy\n");
+  fprintf(stderr,
+          "step\ttime\t    \ttotal energy\twallpos \tgamma_max \ts_max "
+          "\t\tT_min \t\twallpos/time\tgradient energy kinetic energy\n");
 
   // Output headers
   // printf("Step\ttime\tenergy\twallps\n");
@@ -94,53 +82,53 @@ int main(int argc, char *argv[])
   // there has been a specific output filepath specified.
 
   FILE *phi_fh;
-  if(argc==3){
-    phi_fh=fopen(argv[2],"w");
-  }
-  else {
-    phi_fh= fopen("field.dat","w");
+  if (argc == 3) {
+    phi_fh = fopen(argv[2], "w");
+  } else {
+    phi_fh = fopen("field.dat", "w");
   }
 
   // Step back for leapfrog initial conds
-  evolve_backstep(f, nb, p);
-
+  evolve_backstep(f, p);
 
   // Record how many lattice sites in output file, to keep self contained
   fwrite(&p.L, sizeof(int), 1, phi_fh);
 
-
-  for(step = 0; step < p.steps; step++) {
+  for (step = 0; step < p.steps; step++) {
 
     // Write time step, x coords and velocity field
     // in principle don't need to do it every time step
-    if(step % p.interval == 0) {
+    if (step % p.interval == 0) {
       fwrite(&t, sizeof(double), 1, phi_fh);
-      fwrite(f.xc, sizeof(double), p.L, phi_fh);
-      fwrite(f.v, sizeof(double), p.L, phi_fh);
-      fwrite(f.phi, sizeof(double), p.L, phi_fh);
-      fwrite(f.T, sizeof(double), p.L, phi_fh);
+      // need to shift because the zero index of these arrays is the halo
+      fwrite(&f.xc[1], sizeof(double), p.L, phi_fh);
+      fwrite(&f.v[1], sizeof(double), p.L, phi_fh);
+      fwrite(&f.phi[1], sizeof(double), p.L, phi_fh);
+      fwrite(&f.T[1], sizeof(double), p.L, phi_fh);
 #ifdef WITH_E
-      fwrite(f.E, sizeof(double), p.L, phi_fh);
-#endif //WITH_E
+      fwrite(&f.E[1], sizeof(double), p.L, phi_fh);
+#endif // WITH_E
     }
-      
+
     // Do field step
-    evolve_field(f, nb, p);
+    evolve_field(f, p);
 
 #ifndef SCALAR
     // Advection of state variables
+
 #ifdef VANLEER
-    van_leer_E(f,nb,p);
-    van_leer_Z(f,nb,p);
+    van_leer_E(f, p);
+    van_leer_Z(f, p);
 #else
-    donor_E(f, nb, p);
-    donor_Z(f, nb, p);
-#endif //VANLEER
+    donor_E(f, p);
+    donor_Z(f, p);
+#endif // VANLEER
+
     // Calculate EOS
     eq_of_state(f, p);
 
     // Do the hydro bits
-    evolve_hydro(f, nb, p);
+    evolve_hydro(f, p);
 
     // Solve for T
     find_Ta(f, p);
@@ -151,37 +139,32 @@ int main(int argc, char *argv[])
 #ifdef INFOMAX
     // Set info_max to be the largest lattice index to which information
     // of the bubble can have propagated.
-    p.info_max=(int)ceil((5.*p.R_scaled+t+p.dt)/p.dx);
-    if(p.info_max > p.L){
-      p.info_max=p.L;
+    p.info_max = (int)ceil((5. * p.R_scaled + t + p.dt) / p.dx);
+    if (p.info_max > p.L) {
+      p.info_max = p.L;
     }
-#endif //INFOMAX
-    
+#endif // INFOMAX
+
     // Don't write to stdout too often, and don't calculate too much
-    if(step % 100 == 0)
-      fprintf(stderr,"%04d\t%6lf\t%6lf\t%6lf\t%6lf\t%6lf\t%6lf\t%6lf\t%6g\t%6g\n",
-	      step, t,
-	      total_energy(f, nb, p), 
-	      wallpos(f, p),
-	      get_gamma_max(f, p),
-	      get_s_max(f,p),
-	      get_T_min(f,p),
-	      wallpos(f, p)/t,
-	      gradient_energy(f,nb,p),
-	      kinetic_energy(f,nb,p));
-    
+    if (step % 100 == 0)
+      fprintf(stderr,
+              "%04d\t%6lf\t%6lf\t%6lf\t%6lf\t%6lf\t%6lf\t%6lf\t%6g\t%6g\n",
+              step, t, total_energy(f, p), wallpos(f, p), get_gamma_max(f, p),
+              get_s_max(f, p), get_T_min(f, p), wallpos(f, p) / t,
+              gradient_energy(f, p), kinetic_energy(f, p));
+
   } // main loop ends here
 
   fclose(phi_fh);
 
   // Header for the energy, again very annoying
-  fprintf(stderr, "Dump energy \nx_e\t E    \t  Z  \t   v  \t    phi      phi_old  phi_dot  T  \tp\n");
+  fprintf(stderr, "Dump energy \nx_e\t E    \t  Z  \t   v  \t    phi      "
+                  "phi_old  phi_dot  T  \tp\n");
   // Energy at the end of the simulation, as in energy.c
-  dump_energy(f, nb, p);
+  dump_energy(f, p);
+
   // Clean up memory
-  free_nb(nb, p);
   free_fields(&f);
 
-  
   return 0;
 }

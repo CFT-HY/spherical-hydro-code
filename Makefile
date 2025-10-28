@@ -7,11 +7,10 @@ CC := gcc
 # -DVANLEER switches to Van Leer advection instead of donor cell.
 CFLAGS := -O3 -DBAG -g
 
-
 LIBS := -lm
 
 OBJECTS := alloc.o main.o evolve.o potential.o energy.o eos.o \
-	transport.o initial.o output.o parameters.o
+	transport.o initial.o output.o parameters.o comms.o
 
 BINARY := run/hydro
 
