@@ -71,7 +71,7 @@ int main(int argc, char *argv[]) {
   fprintf(stderr, "Initial avg energy per site: %g\n", total_energy(f, p));
 
   // Print headers for the data, positioning fine-tuned s.t. \t = 4
-  fprintf(stderr,
+  fprintf(stdout,
           "step\ttime\t    \ttotal energy\twallpos \tgamma_max \ts_max "
           "\t\tT_min \t\twallpos/time\tgradient energy kinetic energy\n");
 
@@ -147,7 +147,7 @@ int main(int argc, char *argv[]) {
 
     // Don't write to stdout too often, and don't calculate too much
     if (step % 100 == 0)
-      fprintf(stderr,
+      fprintf(stdout,
               "%04d\t%6lf\t%6lf\t%6lf\t%6lf\t%6lf\t%6lf\t%6lf\t%6g\t%6g\n",
               step, t, total_energy(f, p), wallpos(f, p), get_gamma_max(f, p),
               get_s_max(f, p), get_T_min(f, p), wallpos(f, p) / t,
