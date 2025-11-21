@@ -116,7 +116,7 @@ void eq_of_state(hydro_fields f, hydro_params p) {
    * Vpot call is most efficient either (cannot fuse loops between find_Ta,
    * Vpot and this function. Will get rid of both simultaneously.
    */
-  double *Vnew = (double *)malloc(p.L * sizeof(double));
+  double *Vnew = (double *)malloc((p.L + 2) * sizeof(double));
 
   double tolE = 1e-3;
 
