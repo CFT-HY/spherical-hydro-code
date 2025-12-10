@@ -37,3 +37,5 @@ interval 1000
 # tanh for tanh bubble profile
 # droplet for droplet with tanh profile
 initial gauss
+
+
