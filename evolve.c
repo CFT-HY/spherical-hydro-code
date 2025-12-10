@@ -38,7 +38,7 @@ void evolve_backstep(hydro_fields f, hydro_params p) {
 void evolve_field(hydro_fields f, hydro_params p) {
 
   // Slow and not strictly necessary, see comments in eos.c
-  double *Vdold = (double *)malloc(p.L * sizeof(double));
+  double *Vdold = (double *)malloc((p.L + 2) * sizeof(double));
 
   int x;
 
@@ -169,17 +169,17 @@ void evolve_hydro(hydro_fields f, hydro_params p) {
 
   int x;
 
-  double *Vdmid = (double *)malloc(p.L * sizeof(double));
-  double *Wold = (double *)malloc(p.L * sizeof(double));
+  double *Vdmid = (double *)malloc((p.L + 2) * sizeof(double));
+  double *Wold = (double *)malloc((p.L + 2) * sizeof(double));
 
-  double *phiav = (double *)malloc(p.L * sizeof(double));
-  double *dxphi = (double *)malloc(p.L * sizeof(double));
-  double *phimid = (double *)malloc(p.L * sizeof(double));
+  double *phiav = (double *)malloc((p.L + 2) * sizeof(double));
+  double *dxphi = (double *)malloc((p.L + 2) * sizeof(double));
+  double *phimid = (double *)malloc((p.L + 2) * sizeof(double));
 
-  double *Wv = (double *)malloc(p.L * sizeof(double));
-  double *Wa = (double *)malloc(p.L * sizeof(double));
+  double *Wv = (double *)malloc((p.L + 2) * sizeof(double));
+  double *Wa = (double *)malloc((p.L + 2) * sizeof(double));
 
-  double *Q = (double *)malloc(p.L * sizeof(double));
+  double *Q = (double *)malloc((p.L + 2) * sizeof(double));
 
   double gpi, dv, U, inner, s, Um;
 

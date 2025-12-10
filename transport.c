@@ -24,7 +24,7 @@ void donor_E(hydro_fields f, hydro_params p) {
   int x;
 
   // Flux field
-  double *F = (double *)malloc(p.L * sizeof(double));
+  double *F = (double *)malloc((p.L + 2) * sizeof(double));
   // (Slow: see comments about this in eos.c)
 
   // Calculate flux
@@ -69,7 +69,7 @@ void donor_Z(hydro_fields f, hydro_params p) {
   double vc;
   int x;
 
-  double *F = (double *)malloc(p.L * sizeof(double));
+  double *F = (double *)malloc((p.L + 2) * sizeof(double));
 
   for (x = 1; x <= p.info_max; x++) {
     vc = 0.5 * (f.v[x - 1] + f.v[x]);
@@ -101,8 +101,8 @@ void van_leer_E(hydro_fields f, hydro_params p) {
 
   int x;
 
-  double *F = (double *)malloc(p.L * sizeof(double));
-  double *delta = (double *)malloc(p.L * sizeof(double));
+  double *F = (double *)malloc((p.L + 2) * sizeof(double));
+  double *delta = (double *)malloc((p.L + 2) * sizeof(double));
 
   double s = p.dt / p.dx;
 
@@ -153,8 +153,8 @@ void van_leer_Z(hydro_fields f, hydro_params p) {
 
   int x;
 
-  double *F = (double *)malloc(p.L * sizeof(double));
-  double *delta = (double *)malloc(p.L * sizeof(double));
+  double *F = (double *)malloc((p.L + 2) * sizeof(double));
+  double *delta = (double *)malloc((p.L + 2) * sizeof(double));
 
   double s = p.dt / p.dx;
 
