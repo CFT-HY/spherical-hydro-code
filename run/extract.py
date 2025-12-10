@@ -2,6 +2,7 @@
 # Simply extract field.dat files outputted by spherical-hydro-code.
 #
 import sys, os, time, string, array, pylab, textwrap
+import numpy as np
 
 
 def main():
@@ -143,34 +144,43 @@ def main():
 
             t = t_value.tolist()[0]
 
-            x = x_values.tolist()
+            x = np.array(x_values.tolist())
 
-
-            vel = vel_values.tolist()
-            phi = phi_values.tolist()
-            temp = temp_values.tolist()
+            vel = np.array(vel_values.tolist())
+            phi = np.array(phi_values.tolist())
+            temp = np.array(temp_values.tolist())
             if with_E:
-                E = E_values.tolist()
+                E = np.array(E_values.tolist())
 
-            ofile = open(prefix+'data-extracted.%05d.txt' % i,'w')
+            ofile_name = prefix + 'data-extracted.%05d.txt' % i
+            ofile = open(ofile_name, 'w')
             
             # write time in first line, then write lattice
             # x position, velocity and phi in each successive line
-            ofile.write('%g\n' %(t))
+            # ofile.write('%g\n' %(t))
+
+            if with_E:
+                ofile.write('x xi vel phi temp E\n')
+            else:
+                ofile.write('x xi vel phi temp\n')
+
+            if abs(t) < 1e-6:
+                sys.stderr.write('WARNING t=%g, which is too small: setting xi column to zero in output\n' % t)
+                xi = 0*x
+            else:  
+                xi = x/t
             for l in range(0, len(x)):
                 if with_E:
-                    ofile.write('%g %g %g %g %g\n'
-                                % (x[l], vel[l], phi[l], temp[l], E[l]))
+                    ofile.write('%g %g %g %g %g %g\n'
+                                % (x[l], xi[l], vel[l], phi[l], temp[l], E[l]))
                 else:
-                    ofile.write('%g %g %g %g \n'
-                                % (x[l], vel[l], phi[l], temp[l]))
+                    ofile.write('%g %g %g %g %g \n'
+                                % (x[l], xi[l], vel[l], phi[l], temp[l]))
                 
             ofile.close()
 
-            sys.stderr.write('Saved ASCII data to: '
-                             + prefix
-                             + 'data-extracted.%05d.txt\n'
-                             % i)
+            sys.stderr.write('time t=%g: saved ASCII data to: %s\n'
+                             % (t, ofile_name))
 			
             i = i + 1
 			
