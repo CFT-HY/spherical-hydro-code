@@ -177,10 +177,11 @@ void evolve_hydro(hydro_fields f, hydro_params p) {
   double *phimid = (double *)malloc((p.L + 2) * sizeof(double));
 
   double *Wv = (double *)malloc((p.L + 2) * sizeof(double));
+  double *Wa = (double *)malloc((p.L + 2) * sizeof(double));
 
   double *Q = (double *)malloc((p.L + 2) * sizeof(double));
 
-  double gpi, dv, U, inner, s;
+  double gpi, dv, U, inner, s, Um;
 
   // phi lives inside zones, Z lives on zone boundaries
   // phi is half a timestep ahead of Z (being zonal)
@@ -264,6 +265,9 @@ void evolve_hydro(hydro_fields f, hydro_params p) {
   halo_field(f.E, p);
   halo_field(Q, p);
 
+  // previous site's 4-velocity, Z and v are zero at the origin anyway
+  Um = 0.0;
+
   // Pressure acceleration (and artificial viscosity for 'Z')
   // W&M sec 2.4.12
   for (x = 1; x <= p.info_max; x++) {
@@ -280,8 +284,17 @@ void evolve_hydro(hydro_fields f, hydro_params p) {
     // +/- directions. MBH Jan 2023 DJW remark: cf lines 1953-1954 in hydroQTr.f
     U = 2.0 * f.Z[x] / (f.kappa[x] * f.E[x] + f.kappa[x + 1] * f.E[x + 1]);
 
-    // three velocity
-    f.v[x] = U / sqrt(1.0 + U * U);
+    Wa[x] = sqrt(1.0 + U * U);
+
+    // three velocity, on zone edges like above U
+    f.v[x] = U / Wa[x];
+
+    Wold[x] = f.W[x];
+
+    // body-centred gamma factor, W&M eq 2.88.
+    f.W[x] = sqrt(1 + 0.5 * (U * U + Um * Um));
+
+    Um = U;
   }
 
   // Boundary conditions require this, if we don't do "wrap"
@@ -290,65 +303,96 @@ void evolve_hydro(hydro_fields f, hydro_params p) {
 
   halo_field(f.Z, p);
   halo_field(f.v, p);
+  halo_field(Wold, p);
+  halo_field(Wa, p);
+  halo_field(f.W, p);
 
   // Original comment: "Obtain boost factor W and pressure work on boost"
   for (x = 1; x <= p.info_max; x++) {
-    Wold[x] = f.W[x];
+    // Wold[x] = f.W[x];
 
     // Calculate new zone-centred boost factor
     // this is just a repeat of what we did above...
-    inner = (0.5 * (f.Z[x - 1] + f.Z[x])) / (f.kappa[x] * f.E[x]);
+    // inner = (0.5 * (f.Z[x - 1] + f.Z[x])) / (f.kappa[x] * f.E[x]);
 
     // inner*inner should equal U^2 + U[nb[x][1]]^2
     // to give the zone centred gamma factor
     // instead this uses the arithmetic mean (cf W&M eq 2.88)
-    f.W[x] = sqrt(1.0 + inner * inner);
+    // f.W[x] = sqrt(1.0 + inner * inner);
 
-    // This is W&M eq (2.89), poor man's way of doing the power
-    s = (f.kappa[x] - 1) * (f.W[x] - Wold[x]) / (f.W[x] + Wold[x]);
+    // This is W&M eq (2.89), 'cheap' way of doing the power
+    // s = (f.kappa[x] - 1) * (f.W[x] - Wold[x]) / (f.W[x] + Wold[x]);
     // sort of E*exp(-2.0*s)
-    f.E[x] = f.E[x] * (1 - s) / (1 + s);
+    // f.E[x] = f.E[x] * (1 - s) / (1 + s);
+    // Do it properly nowadays, the performance penalty is around 10%:
+    f.E[x] = f.E[x] * pow(Wold[x] / f.W[x], f.kappa[x] - 1);
   }
 
-  halo_field(f.W, p);
+  // halo_field(f.W, p);
   halo_field(f.E, p);
 
-  // Pressure work on divergence
-  // Original comment: "Like CW, use time-averaged  W,  but new  v."
   for (x = 1; x <= p.info_max; x++) {
+
+    // Pressure work on divergence
+    // Original comment: "Like CW, use time-averaged  W,  but new  v."
 
     // Velocity times area (boundary coord squared)
     // times (approximate?) body-centred gamma
-    Wv[x] = f.v[x] * f.xe[x] * f.xe[x] * (f.W[x] + f.W[x + 1]) / 2.0;
+    // Wv[x] = f.v[x] * f.xe[x] * f.xe[x] * (f.W[x] + f.W[x + 1]) / 2.0;
     // this is W*V, we calculate
 
     // previously (why Wold is here, no idea):
-    //      *(Wold[x] + W[x] + W[nb[x][0]] + W[nb[x][0]])/4.0;
+    // Wv[x] = f.v[x] * f.xe[x] * f.xe[x] *(Wold[x] + f.W[x] + Wold[x+1] +
+    // f.W[x+1])/4.0;
+
+    // Purpose of this loop has changed, now we do W&M eq. 2.91, with a minus
+    // sign inside the exponential (missing in 2.91). See also section 3.4.6
+    // (with $V^g=0$), note the sign error in the exponential for E at the end
+    // of the pseudocode and also W&M equation Eq. 3.45, second term, the W
+    // part.
+    s = 0.5 * (f.v[x] + f.v[x - 1]) * (Wa[x] - Wa[x - 1]) / p.dx;
+    s = s * (f.kappa[x] - 1.0) * p.dt / (f.W[x]);
+    f.E[x] = f.E[x] * exp(-s);
   }
 
   // Reflective BC's wrap
-  Wv[0] = 0.0;
+  //  Wv[0] = 0.0;
 
-  halo_field(Wv, p);
+  //  halo_field(Wv, p);
 
-  // (grad w)/dx
+  halo_field(f.E, p);
+
   for (x = 1; x <= p.info_max; x++) {
 
+    // (grad w)/dx
     // W&M (2.92) and (2.93) combined: divergence
-    s = (Wv[x] - Wv[x - 1]) / p.dx;
+    // s = (Wv[x] - Wv[x - 1]) / p.dx;
     // divide by zone volume times zone centred boost (previously W[x] +
     // Wold[x], not sure why)
-    s = s / (f.xc[x] * f.xc[x]);
+    // s = s / (f.xc[x] * f.xc[x]);
 
     // by this stage s should have contributions from inside (2.91) and (2.93)
     // here we do the kappa multiplication and divide by 2 in preparation for
-    // the poor man's exponential we also divide by the common zone centred
+    // the 'cheap' exponential we also divide by the common zone centred
     // gamma factor
-    s = s * (f.kappa[x] - 1.0) * p.dt / (2.0 * f.W[x]);
+    // s = s * (f.kappa[x] - 1.0) * p.dt / (2.0 * f.W[x]);
 
     // smells like W&M eq (2.93)
     // similar to E*exp(-2.0*s);
-    f.E[x] = f.E[x] * (1 - s) / (1 + s);
+    // f.E[x] = f.E[x] * (1 - s) / (1 + s);
+
+    // Purpose of this loop has changed, now we do W&M equation 2.93. Wa is
+    // boundary-centred gamma. There is an overall - sign inside the exponential
+    // (missing in 2.93). See also W&M equation 3.55 and end of section 3.4.4
+    // (but $\gamma=1$, $V^g=0$, and need spherical polar volume/area factors).
+    //
+    // s = (f.xe[x]*f.xe[x]*f.v[x]*Wa[x] -
+    // f.xe[x-1]*f.xe[x-1]*f.v[x-1]*Wa[x-1])/(f.xc[x]*f.xc[x]*p.dx); s =
+    // s*(f.kappa[x] - 1.0)*p.dt/f.W[x];
+    s = (f.xe[x] * f.xe[x] * f.v[x] - f.xe[x - 1] * f.xe[x - 1] * f.v[x - 1]) /
+        (f.xc[x] * f.xc[x] * p.dx);
+    s = s * (f.kappa[x] - 1.0) * p.dt;
+    f.E[x] = f.E[x] * exp(-s);
   }
 
   halo_field(f.E, p);
@@ -360,5 +404,6 @@ void evolve_hydro(hydro_fields f, hydro_params p) {
   free(dxphi);
   free(phimid);
   free(Wv);
+  free(Wa);
   free(Q);
 }
