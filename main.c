@@ -69,14 +69,6 @@ int main(int argc, char *argv[]) {
 
   fprintf(stderr, "Initial avg energy per site: %g\n", total_energy(f, p));
 
-  // Print headers for the data, positioning fine-tuned s.t. \t = 4
-  fprintf(stdout,
-          "step\ttime\t    \ttotal energy\twallpos \tgamma_max \ts_max "
-          "\t\tT_min \t\twallpos/time\tgradient energy kinetic energy\n");
-
-  // Output headers
-  // printf("Step\ttime\tenergy\twallps\n");
-
   // Output of some field at every time step, note that we check whether
   // there has been a specific output filepath specified.
 
@@ -96,12 +88,19 @@ int main(int argc, char *argv[]) {
   } else if (!strcasecmp(p.timeseriesfile, "stderr")) {
     fp_timeseries = stderr;
   } else {
+    fp_timeseries = fopen(p.timeseriesfile, "w");
+
     if (fp_timeseries == NULL) {
       fprintf(stderr, "unable to access time series file %s\n",
               p.timeseriesfile);
       exit(101);
     }
   }
+
+  // Print headers for the data, positioning fine-tuned s.t. \t = 4
+  fprintf(fp_timeseries,
+          "step\ttime\t    \ttotal energy\twallpos \tgamma_max \ts_max "
+          "\t\tT_min \t\twallpos/time\tgradient energy kinetic energy\n");
 
   FILE *fp_lineout;
 
@@ -170,12 +169,14 @@ int main(int argc, char *argv[]) {
 #endif // INFOMAX
 
     // Don't write to stdout too often, and don't calculate too much
-    if (step % p.timeseriesinterval == 0)
+    if (step % p.timeseriesinterval == 0) {
       fprintf(fp_timeseries,
               "%04d\t%6lf\t%6lf\t%6lf\t%6lf\t%6lf\t%6lf\t%6lf\t%6g\t%6g\n",
               step, t, total_energy(f, p), wallpos(f, p), get_gamma_max(f, p),
               get_s_max(f, p), get_T_min(f, p), wallpos(f, p) / t,
               gradient_energy(f, p), kinetic_energy(f, p));
+      fflush(fp_timeseries);
+    }
 
   } // main loop ends here
 
