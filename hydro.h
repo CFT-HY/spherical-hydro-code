@@ -47,9 +47,21 @@ typedef struct {
    */
   int steps;
 
-  /** How frequently to save data.
+  /** How frequently to save time series data.
    */
-  int interval;
+  int timeseriesinterval;
+
+  /** And how frequently to save 'lineout' data (field and fluid profiles)
+   */
+  int lineoutinterval;
+
+  /** Filename for the timeseries data
+  */
+  char timeseriesfile[200];
+
+  /** Filename for the lineout data 
+  */
+  char lineoutfile[200];
 
   /** Artificial viscosity parameter.
    */

@@ -11,9 +11,9 @@ int main(int argc, char *argv[]) {
   // Note that this is when main.c was rebuilt, not the whole thing!
   fprintf(stderr, "Built: %s %s\n", __DATE__, __TIME__);
 
-  if (argc != 2 && argc != 3) {
+  if (argc != 2) {
     fprintf(stderr,
-            "Usage: hydro <parameter file> [optional output file name]\n");
+            "Usage: hydro <parameter file>\n");
     return 100;
   }
 
@@ -81,32 +81,56 @@ int main(int argc, char *argv[]) {
   // Output of some field at every time step, note that we check whether
   // there has been a specific output filepath specified.
 
+  /*
   FILE *phi_fh;
   if (argc == 3) {
     phi_fh = fopen(argv[2], "w");
   } else {
     phi_fh = fopen("field.dat", "w");
   }
+  */
+
+  FILE *fp_timeseries;
+
+  if (!strcasecmp(p.timeseriesfile, "stdout")) {
+    fp_timeseries = stdout;
+  } else if (!strcasecmp(p.timeseriesfile, "stderr")) {
+    fp_timeseries = stderr;
+  } else {
+    if (access(p.timeseriesfile, W_OK) != 0) {
+      fprintf(stderr, "unable to access time series file %s\n", p.timeseriesfile);
+      exit(101);
+    }
+    fp_timeseries = fopen(p.timeseriesfile, "w");
+  }
+    
+  FILE *fp_lineout;
+
+   if (access(p.lineoutfile, W_OK) != 0) {
+      fprintf(stderr, "unable to access line out file %s\n", p.lineoutfile);
+      exit(101);
+    }
+    fp_lineout = fopen(p.lineoutfile, "w");
 
   // Step back for leapfrog initial conds
   evolve_backstep(f, p);
 
   // Record how many lattice sites in output file, to keep self contained
-  fwrite(&p.L, sizeof(int), 1, phi_fh);
+  fwrite(&p.L, sizeof(int), 1, fp_lineout);
 
   for (step = 0; step < p.steps; step++) {
 
     // Write time step, x coords and velocity field
     // in principle don't need to do it every time step
-    if (step % p.interval == 0) {
-      fwrite(&t, sizeof(double), 1, phi_fh);
+    if (step % p.lineoutinterval == 0) {
+      fwrite(&t, sizeof(double), 1, fp_lineout);
       // need to shift because the zero index of these arrays is the halo
-      fwrite(&f.xc[1], sizeof(double), p.L, phi_fh);
-      fwrite(&f.v[1], sizeof(double), p.L, phi_fh);
-      fwrite(&f.phi[1], sizeof(double), p.L, phi_fh);
-      fwrite(&f.T[1], sizeof(double), p.L, phi_fh);
+      fwrite(&f.xc[1], sizeof(double), p.L, fp_lineout);
+      fwrite(&f.v[1], sizeof(double), p.L, fp_lineout);
+      fwrite(&f.phi[1], sizeof(double), p.L, fp_lineout);
+      fwrite(&f.T[1], sizeof(double), p.L, fp_lineout);
 #ifdef WITH_E
-      fwrite(&f.E[1], sizeof(double), p.L, phi_fh);
+      fwrite(&f.E[1], sizeof(double), p.L, fp_lineout);
 #endif // WITH_E
     }
 
@@ -146,8 +170,8 @@ int main(int argc, char *argv[]) {
 #endif // INFOMAX
 
     // Don't write to stdout too often, and don't calculate too much
-    if (step % 100 == 0)
-      fprintf(stdout,
+    if (step % p.timeseriesinterval == 0)
+      fprintf(fp_timeseries,
               "%04d\t%6lf\t%6lf\t%6lf\t%6lf\t%6lf\t%6lf\t%6lf\t%6g\t%6g\n",
               step, t, total_energy(f, p), wallpos(f, p), get_gamma_max(f, p),
               get_s_max(f, p), get_T_min(f, p), wallpos(f, p) / t,
@@ -155,13 +179,16 @@ int main(int argc, char *argv[]) {
 
   } // main loop ends here
 
-  fclose(phi_fh);
+  fclose(fp_timeseries);
+  fclose(fp_lineout);
 
+  /*
   // Header for the energy, again very annoying
   fprintf(stderr, "Dump energy \nx_e\t E    \t  Z  \t   v  \t    phi      "
                   "phi_old  phi_dot  T  \tp\n");
   // Energy at the end of the simulation, as in energy.c
   dump_energy(f, p);
+  */
 
   // Clean up memory
   free_fields(&f);

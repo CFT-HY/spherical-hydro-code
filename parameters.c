@@ -32,7 +32,11 @@ hydro_params get_parameters(char *infile) {
 
   int set_L = 0;
   int set_steps = 0;
-  int set_interval = 0;
+  int set_timeseriesinterval = 0;
+  int set_lineoutinterval = 0;
+
+  int set_timeseriesfile = 0;
+  int set_lineoutfile = 0;
 
   int set_Cav = 0;
   int set_C = 0;
@@ -52,9 +56,10 @@ hydro_params get_parameters(char *infile) {
   int set_T0 = 0;
   int set_Tconst = 0;
 
+  // these lengths should be more elegantly coded
   char key[100];
-  char value[100];
-  char total[200];
+  char value[200];
+  char total[300];
 
   int ret;
   char *retptr;
@@ -71,7 +76,7 @@ hydro_params get_parameters(char *infile) {
   while (!feof(fp)) {
 
     // gets is dodgy, fgets less so
-    retptr = fgets(total, 198, fp);
+    retptr = fgets(total, 298, fp);
 
     // probably EOF
     if (retptr == NULL)
@@ -119,9 +124,18 @@ hydro_params get_parameters(char *infile) {
     } else if (!strcasecmp(key, "steps")) {
       p.steps = strtol(value, NULL, 10);
       set_steps = 1;
-    } else if (!strcasecmp(key, "interval")) {
-      p.interval = strtol(value, NULL, 10);
-      set_interval = 1;
+    } else if (!strcasecmp(key, "timeseriesinterval")) {
+      p.timeseriesinterval = strtol(value, NULL, 10);
+      set_timeseriesinterval = 1;
+    } else if (!strcasecmp(key, "lineoutinterval")) {
+      p.lineoutinterval = strtol(value, NULL, 10);
+      set_lineoutinterval = 1;
+    } else if (!strcasecmp(key, "timeseriesfile")) {
+      strcpy(p.timeseriesfile, value);
+      set_timeseriesfile = 1;
+    } else if (!strcasecmp(key, "lineoutfile")) {
+      strcpy(p.lineoutfile, value);
+      set_lineoutfile = 1;
     } else if (!strcasecmp(key, "Cav")) {
       p.Cav = strtod(value, NULL);
       set_Cav = 1;
@@ -189,9 +203,18 @@ hydro_params get_parameters(char *infile) {
   } else if (!set_steps) {
     fprintf(stderr, "Did not set parameter \'steps\'\n");
     exit(100);
-  } else if (!set_interval) {
-    fprintf(stderr, "Did not set parameter \'interval\'\n");
+  } else if (!set_timeseriesinterval) {
+    fprintf(stderr, "Did not set parameter \'timeseriesinterval\'\n");
     exit(100);
+  } else if (!set_lineoutinterval) {
+    fprintf(stderr, "Did not set parameter \'lineoutinterval\'\n");
+    exit(100);
+  } else if (!set_timeseriesfile) {
+    fprintf(stderr, "Did not set parameter \'timeseriesfile\'\n");
+    exit(100);
+  } else if (!set_lineoutfile) {
+    fprintf(stderr, "Did not set parameter \'lineoutfile\'\n");
+    exit(100);    
   } else if (!set_Cav) {
     fprintf(stderr, "Did not set parameter \'Cav\'\n");
     exit(100);
@@ -286,13 +309,18 @@ hydro_params get_parameters(char *infile) {
   // Report what we found
   fprintf(stderr,
           "-- Read parameters from %s:\n"
-          "-- dx %g, dt %g, L %d, steps %d, interval %d\n"
+          "-- dx %g, dt %g, L %d, steps %d,\n"
+          "-- timeseriesinterval %d, lineoutinterval %d,\n"
+          "-- timeseriesfile %s,\n"
+          "-- lineoutfile %s,\n"
           "-- Cav %g, C %g,\n"
           "-- alpha %g, gamma %g, lambda %g\n"
           "-- T0 %g, Tconst %g\n"
           "-- l_w %g, initial %d \n",
-          infile, p.dx, p.dt, p.L, p.steps, p.interval, p.Cav, p.C, p.alpha,
-          p.gamma, p.lambda, p.T0, p.Tconst, p.l_w, p.initial);
+          infile, p.dx, p.dt, p.L, p.steps, p.timeseriesinterval, p.lineoutinterval,
+          p.timeseriesfile, p.lineoutfile,
+          p.Cav, p.C, p.alpha, p.gamma, p.lambda, p.T0, p.Tconst, p.l_w,
+          p.initial);
 
   return p;
 }
