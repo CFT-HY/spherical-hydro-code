@@ -12,8 +12,7 @@ int main(int argc, char *argv[]) {
   fprintf(stderr, "Built: %s %s\n", __DATE__, __TIME__);
 
   if (argc != 2) {
-    fprintf(stderr,
-            "Usage: hydro <parameter file>\n");
+    fprintf(stderr, "Usage: hydro <parameter file>\n");
     return 100;
   }
 
@@ -97,20 +96,21 @@ int main(int argc, char *argv[]) {
   } else if (!strcasecmp(p.timeseriesfile, "stderr")) {
     fp_timeseries = stderr;
   } else {
-    if (access(p.timeseriesfile, W_OK) != 0) {
-      fprintf(stderr, "unable to access time series file %s\n", p.timeseriesfile);
+    if (fp_timeseries == NULL) {
+      fprintf(stderr, "unable to access time series file %s\n",
+              p.timeseriesfile);
       exit(101);
     }
-    fp_timeseries = fopen(p.timeseriesfile, "w");
   }
-    
+
   FILE *fp_lineout;
 
-   if (access(p.lineoutfile, W_OK) != 0) {
-      fprintf(stderr, "unable to access line out file %s\n", p.lineoutfile);
-      exit(101);
-    }
-    fp_lineout = fopen(p.lineoutfile, "w");
+  fp_lineout = fopen(p.lineoutfile, "w");
+
+  if (fp_lineout == NULL) {
+    fprintf(stderr, "unable to access line out file %s\n", p.lineoutfile);
+    exit(101);
+  }
 
   // Step back for leapfrog initial conds
   evolve_backstep(f, p);

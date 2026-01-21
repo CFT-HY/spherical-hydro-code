@@ -56,11 +56,11 @@ typedef struct {
   int lineoutinterval;
 
   /** Filename for the timeseries data
-  */
+   */
   char timeseriesfile[200];
 
-  /** Filename for the lineout data 
-  */
+  /** Filename for the lineout data
+   */
   char lineoutfile[200];
 
   /** Artificial viscosity parameter.

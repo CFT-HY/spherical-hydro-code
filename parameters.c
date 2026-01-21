@@ -214,7 +214,7 @@ hydro_params get_parameters(char *infile) {
     exit(100);
   } else if (!set_lineoutfile) {
     fprintf(stderr, "Did not set parameter \'lineoutfile\'\n");
-    exit(100);    
+    exit(100);
   } else if (!set_Cav) {
     fprintf(stderr, "Did not set parameter \'Cav\'\n");
     exit(100);
@@ -317,10 +317,9 @@ hydro_params get_parameters(char *infile) {
           "-- alpha %g, gamma %g, lambda %g\n"
           "-- T0 %g, Tconst %g\n"
           "-- l_w %g, initial %d \n",
-          infile, p.dx, p.dt, p.L, p.steps, p.timeseriesinterval, p.lineoutinterval,
-          p.timeseriesfile, p.lineoutfile,
-          p.Cav, p.C, p.alpha, p.gamma, p.lambda, p.T0, p.Tconst, p.l_w,
-          p.initial);
+          infile, p.dx, p.dt, p.L, p.steps, p.timeseriesinterval,
+          p.lineoutinterval, p.timeseriesfile, p.lineoutfile, p.Cav, p.C,
+          p.alpha, p.gamma, p.lambda, p.T0, p.Tconst, p.l_w, p.initial);
 
   return p;
 }

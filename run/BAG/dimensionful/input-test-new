@@ -29,7 +29,11 @@ phimin -1
 gstar 106.75
 
 # How often to write
-interval 1000
+timeseriesinterval 100
+timeseriesfile timeseries.txt
+
+lineoutinterval 1000
+lineoutfile field.dat
 
 # Initial condition type
 # Can be:
