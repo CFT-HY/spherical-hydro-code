@@ -9,7 +9,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <strings.h>
+// should no longer be needed
+// #include <strings.h>
 #include <time.h>
 #include <unistd.h>
 

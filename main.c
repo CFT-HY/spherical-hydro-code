@@ -97,10 +97,11 @@ int main(int argc, char *argv[]) {
     }
   }
 
-  // Print headers for the data, positioning fine-tuned s.t. \t = 4
+  // Print headers for the data
   fprintf(fp_timeseries,
-          "step\ttime\t    \ttotal energy\twallpos \tgamma_max \ts_max "
-          "\t\tT_min \t\twallpos/time\tgradient energy kinetic energy\n");
+          "step\ttime\ttotal_energy\twall_position\tgamma_max\ts_max"
+          "\tT_min\twall_position/time\tnormed_scalar_gradient_energy"
+          "\tnormed_scalar_kinetic_energy\n");
 
   FILE *fp_lineout;
 
@@ -170,9 +171,11 @@ int main(int argc, char *argv[]) {
 
     // Don't write to stdout too often, and don't calculate too much
     if (step % p.timeseriesinterval == 0) {
-      fprintf(fp_timeseries,
-              "%04d\t%6lf\t%6lf\t%6lf\t%6lf\t%6lf\t%6lf\t%6lf\t%6g\t%6g\n",
-              step, t, total_energy(f, p), wallpos(f, p), get_gamma_max(f, p),
+      // If we decide we want as much precision as possible while still writing
+      // ASCII files, see:
+      // https://stackoverflow.com/questions/31861160/get-printf-to-print-all-float-digits
+      fprintf(fp_timeseries, "%04d\t%g\t%g\t%g\t%g\t%g\t%g\t%g\t%g\t%g\n", step,
+              t, total_energy(f, p), wallpos(f, p), get_gamma_max(f, p),
               get_s_max(f, p), get_T_min(f, p), wallpos(f, p) / t,
               gradient_energy(f, p), kinetic_energy(f, p));
       fflush(fp_timeseries);
