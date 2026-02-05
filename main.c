@@ -177,6 +177,7 @@ int main(int argc, char *argv[]) {
               gradient_energy(f, p), kinetic_energy(f, p));
       fflush(fp_timeseries);
     }
+    fprintf(stderr, "step=%d: ", step);
 
   } // main loop ends here
 

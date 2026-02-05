@@ -44,11 +44,21 @@ void evolve_field(hydro_fields f, hydro_params p) {
 
   double piold, s;
 
+  double Omega, rho;
+  double nr1, nr2;
+  srand(time(NULL));
+
   Vdpot(p, f.T, f.phi, Vdold);
 
   // Move conjugate momentum (leapfrog)
   for (x = 1; x <= p.info_max; x++) {
     piold = f.pi[x];
+
+    Omega = 2*f.T[x]*p.C;
+    nr1 = ((double) rand())/RAND_MAX;
+    nr2 = ((double) rand())/RAND_MAX;
+    rho = sqrt(-2*log(nr1))*cos(2*M_PI*nr2)*sqrt(Omega);
+    if (x==1) {fprintf(stderr, "Omega = %g, rho=%g\n", Omega, rho);}
 
     // first-order viscosity term
 #ifdef DIMENSIONLESS
@@ -63,7 +73,7 @@ void evolve_field(hydro_fields f, hydro_params p) {
                p.dt * ((f.xe[x] * f.xe[x] * (f.phi[x + 1] - f.phi[x]) -
                         f.xe[x - 1] * f.xe[x - 1] * (f.phi[x] - f.phi[x - 1])) /
                            (f.xc[x] * f.xc[x] * p.dx * p.dx) -
-                       Vdold[x] -
+                       Vdold[x] - rho -
                        0.5 * (p.C * f.phi[x] * f.phi[x] / f.T[x]) * f.W[x] *
                            (f.v[x - 1] * (f.phi[x] - f.phi[x - 1]) +
                             f.v[x] * (f.phi[x + 1] - f.phi[x])) /
@@ -77,7 +87,7 @@ void evolve_field(hydro_fields f, hydro_params p) {
           p.dt * ((f.xe[x] * f.xe[x] * (f.phi[x + 1] - f.phi[x]) -
                    f.xe[x - 1] * f.xe[x - 1] * (f.phi[x] - f.phi[x - 1])) /
                       (f.xc[x] * f.xc[x] * p.dx * p.dx) -
-                  Vdold[x] -
+                  Vdold[x] - rho -
                   0.5 * p.C * f.W[x] *
                       (f.v[x - 1] * (f.phi[x] - f.phi[x - 1]) +
                        f.v[x] * (f.phi[x + 1] - f.phi[x])) /
