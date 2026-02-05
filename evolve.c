@@ -46,7 +46,7 @@ void evolve_field(hydro_fields f, hydro_params p) {
 
   double Omega, rho;
   double nr1, nr2;
-  srand(time(NULL));
+  // srand(time(NULL));
 
   Vdpot(p, f.T, f.phi, Vdold);
 

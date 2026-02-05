@@ -40,6 +40,10 @@ typedef struct {
    */
   double dt;
 
+  /** Random number seed.
+   */
+  int seed;
+
   /** Number of lattice sites.
    */
   int L;

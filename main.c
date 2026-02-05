@@ -19,6 +19,8 @@ int main(int argc, char *argv[]) {
   // Parse params from the filename specified on the command line
   hydro_params p = get_parameters(argv[1]);
 
+  srand(p.seed);
+
   // factors of 1/r due to spherical geometry mean this has to scale
   // with dx to avoid disaster!
   p.xxwall = -1.0 * p.dx; // must not be -.5;

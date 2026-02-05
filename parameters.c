@@ -30,6 +30,8 @@ hydro_params get_parameters(char *infile) {
   int set_dx = 0;
   int set_dt = 0;
 
+  int set_seed = 0;
+
   int set_L = 0;
   int set_steps = 0;
   int set_timeseriesinterval = 0;
@@ -118,6 +120,13 @@ hydro_params get_parameters(char *infile) {
     } else if (!strcasecmp(key, "dt")) {
       p.dt = strtod(value, NULL);
       set_dt = 1;
+    } else if (!strcasecmp(key, "seed")) {
+      if(!strcasecmp(value,"time")) {
+        p.seed = time(NULL);
+      } else {
+        p.seed = strtol(value,NULL,10);
+      }
+      set_seed = 1;
     } else if (!strcasecmp(key, "L")) {
       p.L = strtol(value, NULL, 10);
       set_L = 1;
@@ -197,6 +206,9 @@ hydro_params get_parameters(char *infile) {
   } else if (!set_dt) {
     fprintf(stderr, "Did not set parameter \'dt\'\n");
     exit(100);
+  } else if (!set_seed) {
+    fprintf(stderr, "Did not set parameter \'seed\'\n");
+    exit(100);   
   } else if (!set_L) {
     fprintf(stderr, "Did not set parameter \'L\'\n");
     exit(100);
@@ -321,5 +333,6 @@ hydro_params get_parameters(char *infile) {
           p.lineoutinterval, p.timeseriesfile, p.lineoutfile, p.Cav, p.C,
           p.alpha, p.gamma, p.lambda, p.T0, p.Tconst, p.l_w, p.initial);
 
+  fprintf(stderr, "-- Seed set to %d\n", p.seed);
   return p;
 }
