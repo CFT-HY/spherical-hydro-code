@@ -54,7 +54,7 @@ void evolve_field(hydro_fields f, hydro_params p) {
   for (x = 1; x <= p.info_max; x++) {
     piold = f.pi[x];
 
-    Omega = 2*f.T[x]*p.C;
+    Omega = p.noise*2*f.T[x]*p.C;
     nr1 = ((double) rand())/RAND_MAX;
     nr2 = ((double) rand())/RAND_MAX;
     rho = sqrt(-2*log(nr1))*cos(2*M_PI*nr2)*sqrt(Omega);

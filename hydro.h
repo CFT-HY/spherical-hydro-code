@@ -44,6 +44,10 @@ typedef struct {
    */
   int seed;
 
+  /** Fractional size of the scalar field fluctuations.
+   */
+  double noise;
+
   /** Number of lattice sites.
    */
   int L;

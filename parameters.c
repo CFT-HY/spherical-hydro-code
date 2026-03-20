@@ -31,6 +31,7 @@ hydro_params get_parameters(char *infile) {
   int set_dt = 0;
 
   int set_seed = 0;
+  int set_noise = 0;
 
   int set_L = 0;
   int set_steps = 0;
@@ -127,6 +128,9 @@ hydro_params get_parameters(char *infile) {
         p.seed = strtol(value,NULL,10);
       }
       set_seed = 1;
+    } else if (!strcasecmp(key, "noise")) {
+      p.noise = strtod(value, NULL);
+      set_noise = 1;
     } else if (!strcasecmp(key, "L")) {
       p.L = strtol(value, NULL, 10);
       set_L = 1;
@@ -208,7 +212,10 @@ hydro_params get_parameters(char *infile) {
     exit(100);
   } else if (!set_seed) {
     fprintf(stderr, "Did not set parameter \'seed\'\n");
-    exit(100);   
+    exit(100);
+  } else if (!set_noise) {
+    fprintf(stderr, "Did not set parameter \'noise\'\n");
+    exit(100);
   } else if (!set_L) {
     fprintf(stderr, "Did not set parameter \'L\'\n");
     exit(100);
@@ -322,6 +329,7 @@ hydro_params get_parameters(char *infile) {
   fprintf(stderr,
           "-- Read parameters from %s:\n"
           "-- dx %g, dt %g, L %d, steps %d,\n"
+	  "-- noise %g,\n"
           "-- timeseriesinterval %d, lineoutinterval %d,\n"
           "-- timeseriesfile %s,\n"
           "-- lineoutfile %s,\n"
@@ -329,7 +337,7 @@ hydro_params get_parameters(char *infile) {
           "-- alpha %g, gamma %g, lambda %g\n"
           "-- T0 %g, Tconst %g\n"
           "-- l_w %g, initial %d \n",
-          infile, p.dx, p.dt, p.L, p.steps, p.timeseriesinterval,
+          infile, p.dx, p.dt, p.L, p.steps, p.noise, p.timeseriesinterval,
           p.lineoutinterval, p.timeseriesfile, p.lineoutfile, p.Cav, p.C,
           p.alpha, p.gamma, p.lambda, p.T0, p.Tconst, p.l_w, p.initial);
 
