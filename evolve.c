@@ -45,8 +45,6 @@ void evolve_field(hydro_fields f, hydro_params p) {
   double piold, s;
 
   double Omega, rho;
-  double nr1, nr2;
-  // srand(time(NULL));
 
   Vdpot(p, f.T, f.phi, Vdold);
 
@@ -55,9 +53,8 @@ void evolve_field(hydro_fields f, hydro_params p) {
     piold = f.pi[x];
 
     Omega = p.noise*2*f.T[x]*p.C;
-    nr1 = ((double) rand())/RAND_MAX;
-    nr2 = ((double) rand())/RAND_MAX;
-    rho = sqrt(-2*log(nr1))*cos(2*M_PI*nr2)*sqrt(Omega);
+    rho = gsl_ran_gaussian(r, sqrt(Omega))*p.dx;
+
     if (x==1) {fprintf(stderr, "Omega = %g, rho=%g\n", Omega, rho);}
 
     // first-order viscosity term

@@ -4,6 +4,9 @@
  */
 #include "hydro.h"
 
+const gsl_rng_type *Type = NULL;
+gsl_rng *r = NULL;
+
 int main(int argc, char *argv[]) {
 
   fprintf(stderr, "Spherically symmetric hydro port\n");
@@ -19,7 +22,10 @@ int main(int argc, char *argv[]) {
   // Parse params from the filename specified on the command line
   hydro_params p = get_parameters(argv[1]);
 
-  srand(p.seed);
+  // Setting the random number generator and the seed
+  Type = gsl_rng_rand48;
+  r = gsl_rng_alloc(Type);
+  gsl_rng_set(r, p.seed);
 
   // factors of 1/r due to spherical geometry mean this has to scale
   // with dx to avoid disaster!

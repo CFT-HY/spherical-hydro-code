@@ -12,6 +12,8 @@
 #include <strings.h>
 #include <time.h>
 #include <unistd.h>
+#include <gsl/gsl_rng.h>
+#include <gsl/gsl_randist.h>
 
 /** Uses the gaussian bubble profile, from initial.c.
  */
@@ -261,6 +263,11 @@ typedef struct {
    */
   double *W;
 } hydro_fields;
+
+// Declaration for random number generator.
+
+extern const gsl_rng_type *Type;
+extern gsl_rng *r;
 
 // alloc.c
 
