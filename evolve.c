@@ -17,13 +17,12 @@ void evolve_backstep(hydro_fields f, hydro_params p) {
   for (x = 1; x <= p.L; x++)
     f.pi[x] =
         f.pi_future[x] -
-        0.5 * p.dt / (f.xc[x] * f.xc[x] * p.dx * p.dx) *
-            (f.xe[x] * f.xe[x] * (f.phi[x + 1] - f.phi[x]) -
-             f.xe[x - 1] * f.xe[x - 1] * (f.phi[x] - f.phi[x - 1])) +
-        0.125 * (p.dt / p.dx / f.xc[x]) * (p.dt / p.dx / f.xc[x]) *
-            (f.xe[x] * f.xe[x] * (f.pi_future[x + 1] - f.pi_future[x]) -
-             f.xe[x - 1] * f.xe[x - 1] *
-                 (f.pi_future[x] - f.pi_future[x - 1])) +
+        0.5 * p.dt / (SURF_FAC(f.xc[x]) * p.dx * p.dx) *
+            (SURF_FAC(f.xe[x]) * (f.phi[x + 1] - f.phi[x]) -
+             SURF_FAC(f.xe[x - 1]) * (f.phi[x] - f.phi[x - 1])) +
+        0.125 * (p.dt / p.dx) * (p.dt / p.dx) / SURF_FAC(f.xc[x]) *
+            (SURF_FAC(f.xe[x]) * (f.pi_future[x + 1] - f.pi_future[x]) -
+             SURF_FAC(f.xe[x - 1]) * (f.pi_future[x] - f.pi_future[x - 1])) +
         0.5 * p.dt * Vdf(p, f.T[x], f.phi[x] - 0.25 * p.dt * f.pi_future[x]);
 
   halo_field(f.pi, p);
@@ -52,8 +51,8 @@ void evolve_field(hydro_fields f, hydro_params p) {
   for (x = 1; x <= p.info_max; x++) {
     piold = f.pi[x];
 
-    Omega = p.noise*2*f.T[x]*p.C;
-    rho = gsl_ran_gaussian(r, sqrt(Omega))*p.dx;
+    Omega = p.noise*2*f.T[x]*p.C/(pow(f.xc[x],2)*p.dt*p.dx);
+    rho = gsl_ran_gaussian(r, sqrt(Omega));
 
     if (x==1) {fprintf(stderr, "Omega = %g, rho=%g\n", Omega, rho);}
 
@@ -67,9 +66,9 @@ void evolve_field(hydro_fields f, hydro_params p) {
 #ifdef DIMENSIONLESS
     // Evolve momentum, badly
     f.pi[x] = ((1 + s) * f.pi[x] +
-               p.dt * ((f.xe[x] * f.xe[x] * (f.phi[x + 1] - f.phi[x]) -
-                        f.xe[x - 1] * f.xe[x - 1] * (f.phi[x] - f.phi[x - 1])) /
-                           (f.xc[x] * f.xc[x] * p.dx * p.dx) -
+               p.dt * ((SURF_FAC(f.xe[x]) * (f.phi[x + 1] - f.phi[x]) -
+                        SURF_FAC(f.xe[x - 1]) * (f.phi[x] - f.phi[x - 1])) /
+                           (SURF_FAC(f.xc[x]) * p.dx * p.dx) -
                        Vdold[x] - rho -
                        0.5 * (p.C * f.phi[x] * f.phi[x] / f.T[x]) * f.W[x] *
                            (f.v[x - 1] * (f.phi[x] - f.phi[x - 1]) +
@@ -81,9 +80,9 @@ void evolve_field(hydro_fields f, hydro_params p) {
     // Evolve momentum, badly
     f.pi[x] =
         +((1 + s) * f.pi[x] +
-          p.dt * ((f.xe[x] * f.xe[x] * (f.phi[x + 1] - f.phi[x]) -
-                   f.xe[x - 1] * f.xe[x - 1] * (f.phi[x] - f.phi[x - 1])) /
-                      (f.xc[x] * f.xc[x] * p.dx * p.dx) -
+          p.dt * ((SURF_FAC(f.xe[x]) * (f.phi[x + 1] - f.phi[x]) -
+                   SURF_FAC(f.xe[x - 1]) * (f.phi[x] - f.phi[x - 1])) /
+                      (SURF_FAC(f.xc[x]) * p.dx * p.dx) -
                   Vdold[x] - rho -
                   0.5 * p.C * f.W[x] *
                       (f.v[x - 1] * (f.phi[x] - f.phi[x - 1]) +
@@ -206,7 +205,9 @@ void evolve_hydro(hydro_fields f, hydro_params p) {
   halo_field(phimid, p);
 
   // Reflective BC's wrap
+#ifndef PERIODIC_BC
   dxphi[0] = 0.0;
+#endif
 
   // Precompute potential on TIMESLICE
   Vdpot(p, f.T, phiav, Vdmid);
@@ -286,9 +287,7 @@ void evolve_hydro(hydro_fields f, hydro_params p) {
     // but note grid is Eulerian and D=0
     // then U is the four-velocity (2.84)
     // (what we call kappa they call sigma, ish?)
-    // Following line was: U = 2.0*f.Z[x] / (f.kappa[x]*(f.E[x] + f.E[nb[x][0]])
-    // ); seems to have been a centering error, giving asymmetric evolution in
-    // +/- directions. MBH Jan 2023 DJW remark: cf lines 1953-1954 in hydroQTr.f
+    // MBH 202301 - centering error?
     U = 2.0 * f.Z[x] / (f.kappa[x] * f.E[x] + f.kappa[x + 1] * f.E[x + 1]);
 
     Wa[x] = sqrt(1.0 + U * U);
@@ -305,8 +304,10 @@ void evolve_hydro(hydro_fields f, hydro_params p) {
   }
 
   // Boundary conditions require this, if we don't do "wrap"
+#ifndef PERIODIC_BC
   f.Z[1] = 0.0;
   f.v[1] = 0.0;
+#endif
 
   halo_field(f.Z, p);
   halo_field(f.v, p);
@@ -345,11 +346,11 @@ void evolve_hydro(hydro_fields f, hydro_params p) {
 
     // Velocity times area (boundary coord squared)
     // times (approximate?) body-centred gamma
-    // Wv[x] = f.v[x] * f.xe[x] * f.xe[x] * (f.W[x] + f.W[x + 1]) / 2.0;
+    // Wv[x] = f.v[x] * SURF_FAC(f.xe[x]) * (f.W[x] + f.W[x + 1]) / 2.0;
     // this is W*V, we calculate
 
     // previously (why Wold is here, no idea):
-    // Wv[x] = f.v[x] * f.xe[x] * f.xe[x] *(Wold[x] + f.W[x] + Wold[x+1] +
+    // Wv[x] = f.v[x] * SURF_FAC(f.xe[x] *(Wold[x] + f.W[x] + Wold[x+1] +
     // f.W[x+1])/4.0;
 
     // Purpose of this loop has changed, now we do W&M eq. 2.91, with a minus
@@ -363,7 +364,11 @@ void evolve_hydro(hydro_fields f, hydro_params p) {
   }
 
   // Reflective BC's wrap
+  // ifndef introduced in Cartesean coordinates but could've been left out
+  // since Wv is no longer used
+//#ifndef PERIODIC_BC
   //  Wv[0] = 0.0;
+//#endif
 
   //  halo_field(Wv, p);
 
@@ -376,7 +381,7 @@ void evolve_hydro(hydro_fields f, hydro_params p) {
     // s = (Wv[x] - Wv[x - 1]) / p.dx;
     // divide by zone volume times zone centred boost (previously W[x] +
     // Wold[x], not sure why)
-    // s = s / (f.xc[x] * f.xc[x]);
+    // s = s / (SURF_FAC(f.xc[x]));
 
     // by this stage s should have contributions from inside (2.91) and (2.93)
     // here we do the kappa multiplication and divide by 2 in preparation for
@@ -393,11 +398,11 @@ void evolve_hydro(hydro_fields f, hydro_params p) {
     // (missing in 2.93). See also W&M equation 3.55 and end of section 3.4.4
     // (but $\gamma=1$, $V^g=0$, and need spherical polar volume/area factors).
     //
-    // s = (f.xe[x]*f.xe[x]*f.v[x]*Wa[x] -
-    // f.xe[x-1]*f.xe[x-1]*f.v[x-1]*Wa[x-1])/(f.xc[x]*f.xc[x]*p.dx); s =
+    // s = (SURF_FAC(f.xe[x])*f.v[x]*Wa[x] -
+    // SURF_FAC(f.xe[x-1])*f.v[x-1]*Wa[x-1])/(SURF_FAC(f.xc[x])*p.dx); s =
     // s*(f.kappa[x] - 1.0)*p.dt/f.W[x];
-    s = (f.xe[x] * f.xe[x] * f.v[x] - f.xe[x - 1] * f.xe[x - 1] * f.v[x - 1]) /
-        (f.xc[x] * f.xc[x] * p.dx);
+    s = (SURF_FAC(f.xe[x]) * f.v[x] - SURF_FAC(f.xe[x - 1]) * f.v[x - 1]) /
+        (SURF_FAC(f.xc[x]) * p.dx);
     s = s * (f.kappa[x] - 1.0) * p.dt;
     f.E[x] = f.E[x] * exp(-s);
   }

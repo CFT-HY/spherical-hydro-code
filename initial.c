@@ -62,99 +62,18 @@ void create_gaussian_bubble(hydro_fields f, hydro_params p) {
   int x;
 
   for (x = 1; x <= p.L; x++) {
-    // "Fish ladder:"
-    // The edge of the coordinate; xxwall is set in
-    // main.c to avoid problems in the origin
     f.xe[x] = -1.0 * p.xxwall + (x - 1 - 0.0) * p.dx;
-    // The centre of the coordinate
     f.xc[x] = -1.0 * p.xxwall + (x - 1 - 0.5) * p.dx;
 
     f.phi[x] = p.phimin * exp(-1.0 * (f.xc[x] + p.xxwall + 0.5 * p.dx) *
                               (f.xc[x] + p.xxwall + 0.5 * p.dx) / 2.0 /
                               (p.R_scaled * p.R_scaled));
 
-    f.pi_future[x] = 0.0;
-
-    f.T[x] = p.Tconst;
-
-    f.E[x] = 3.0 * p.gdeg * f.T[x] * f.T[x] * f.T[x] * f.T[x] +
-             Vf(p, f.T[x], f.phi[x]) - f.T[x] * VTf(p, f.T[x], f.phi[x]);
-
-    // For debugging purposes
-    // fprintf(stderr,"xc = %lf fi = %lf E = %lf\n", xc[x], phi[x],E[x]);
-
-    f.Z[x] = 0.0;
-    f.v[x] = 0.0;
-
-    f.W[x] = 1.0;
-  }
-}
-
-/** Switches to a tanh-profile instead of gaussian.
- */
-
-void create_tanh_bubble(hydro_fields f, hydro_params p) {
-
-  fprintf(stderr,
-          "** Initial conditions magic:\n"
-          "** sigmlo %g\n",
-          p.surface_tension);
-
-  fprintf(stderr, "** phimin %g, R_critical %g, R_scaled %g\n", p.phimin,
-          p.R_critical, p.R_scaled);
-
-  int x;
-
-  for (x = 1; x <= p.L; x++) {
-    // The edge of the coordinate
-    f.xe[x] = -1.0 * p.xxwall + (x - 1 - 0.0) * p.dx;
-    // The centre of the coordinate
-    f.xc[x] = -1.0 * p.xxwall + (x - 1 - 0.5) * p.dx;
-
-    /** The shape of /f$ \phi /f$ is the only thing changed here.
-     */
-    f.phi[x] = p.phimin / 2 * (1 - tanh((f.xc[x] - p.R_critical) / (p.l_w)));
-
-    f.pi_future[x] = 0.0;
-
-    f.E[x] = 3.0 * p.gdeg * f.T[x] * f.T[x] * f.T[x] * f.T[x] +
-             Vf(p, f.T[x], f.phi[x]) - f.T[x] * VTf(p, f.T[x], f.phi[x]);
-
-    // For debugging purposes
-    // fprintf(stderr,"xc = %lf fi = %lf E = %lf\n", xc[x], phi[x],E[x]);
-
-    f.Z[x] = 0.0;
-    f.v[x] = 0.0;
-
-    f.W[x] = 1.0;
-  }
-}
-
-/** Modifies the tanh-bubble to create a droplet of the symmetric phase.
- */
-
-void create_tanh_droplet(hydro_fields f, hydro_params p) {
-
-  fprintf(stderr,
-          "** Initial conditions magic:\n"
-          "** sigmlo %g\n",
-          p.surface_tension);
-
-  fprintf(stderr, "** phimin %g, R_critical %g, R_scaled %g\n", p.phimin,
-          p.R_critical, p.R_scaled);
-
-  int x;
-
-  for (x = 1; x <= p.L; x++) {
-    // The edge of the coordinate
-    f.xe[x] = -1.0 * p.xxwall + (x - 1 - 0.0) * p.dx;
-    // The centre of the coordinate
-    f.xc[x] = -1.0 * p.xxwall + (x - 1 - 0.5) * p.dx;
-
-    /** The sign and the argument of \f$ \tanh{} \f$ are the only things
-     * changed in \f$ \phi \f$.
-     */
-    f.phi[x] = p.phimin / 2 * (1 + tanh((f.xc[x] - p.R_critical) / (p.l_w)));
+#ifdef PERIODIC_BC
+    f.phi[x] += p.phimin*exp(-1.0*(f.xc[x] + p.xxwall - (p.L + 0.5)*p.dx)
+      *(f.xc[x] + p.xxwall - (p.L + 0.5)*p.dx)
+      /2.0/(p.R_scaled*p.R_scaled) );
+#endif
 
     f.pi_future[x] = 0.0;
 
@@ -176,9 +95,9 @@ void create_tanh_droplet(hydro_fields f, hydro_params p) {
 /** Create spherical gaussian blob of fluid energy density, but all of
  * phi in broken phase.
  */
-void create_fluid_blob(hydro_fields f, hydro_params p) {
 
-  double T_dev = 0.9 * (1. - p.Tconst);
+void create_fluid_blob(hydro_fields f, hydro_params p) {
+  double T_dev = 0.9*(1.-p.Tconst);
 
   int x;
 
@@ -186,14 +105,13 @@ void create_fluid_blob(hydro_fields f, hydro_params p) {
     f.xe[x] = -1.0 * p.xxwall + (x - 1 - 0.0) * p.dx;
     f.xc[x] = -1.0 * p.xxwall + (x - 1 - 0.5) * p.dx;
 
-    // f.phi[x] = 0.0;
     f.phi[x] = p.phimin;
 
     f.pi_future[x] = 0.0;
 
-    f.T[x] = p.Tconst + T_dev * exp(-0.25 * (f.xc[x] + p.xxwall + 0.5 * p.dx) *
-                                    (f.xc[x] + p.xxwall + 0.5 * p.dx) / 2.0 /
-                                    (p.R_scaled * p.R_scaled));
+    f.T[x] = p.Tconst+ T_dev*exp(-0.25*(f.xc[x] + p.xxwall + 0.5*p.dx)
+				  *(f.xc[x] + p.xxwall + 0.5*p.dx)
+				  /2.0/(p.R_scaled*p.R_scaled));
 
     f.E[x] = 3.0 * p.gdeg * f.T[x] * f.T[x] * f.T[x] * f.T[x] +
              Vf(p, f.T[x], f.phi[x]) - f.T[x] * VTf(p, f.T[x], f.phi[x]);
@@ -207,3 +125,50 @@ void create_fluid_blob(hydro_fields f, hydro_params p) {
     f.W[x] = 1.0;
   }
 }
+
+#ifdef RIEMANN
+/** Create Riemann problem: discontinuous region of highe fluid energy density, all of
+ * phi in symmetric phase.
+ */
+void create_riemann(hydro_fields f, hydro_params p) {
+
+  // double T_dev = 0.9 * (1. - p.Tconst);
+
+  int x;
+
+  for (x = 1; x <= p.L; x++) {
+    f.xe[x] = -1.0 * p.xxwall + (x - 1 - 0.0) * p.dx;
+    f.xc[x] = -1.0 * p.xxwall + (x - 1 - 0.5) * p.dx;
+
+    f.phi[x] = 0.0;
+    // f.phi[x] = p.phimin;
+
+    f.pi_future[x] = 0.0;
+
+    if (f.xc[x] < p.R_critical) {
+      f.T[x] = p.Tin;
+    }
+    else {
+      f.T[x] = p.Tconst;
+      }
+
+#ifdef PERIODIC_BC
+      if (f.xc[x] > -p.R_critical + (p.L + 0.5)*p.dx) {
+        f.T[x] = p.Tin;
+      }
+#endif
+
+    f.E[x] = 3.0 * p.gdeg * f.T[x] * f.T[x] * f.T[x] * f.T[x] +
+             Vf(p, f.T[x], f.phi[x]) - f.T[x] * VTf(p, f.T[x], f.phi[x]);
+
+    // For debugging purposes
+    // fprintf(stderr,"xc = %lf fi = %lf E = %lf\n", xc[x], phi[x],E[x]);
+
+    f.Z[x] = 0.0;
+    f.v[x] = 0.0;
+
+    f.W[x] = 1.0;
+  }
+}
+
+#endif

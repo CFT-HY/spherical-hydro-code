@@ -47,8 +47,6 @@ hydro_params get_parameters(char *infile) {
   int set_phimin = 0;
   int set_R_critical = 0;
   int set_scale = 0;
-  int set_l_w = 0;
-  int set_initial = 0;
 
   int set_alpha = 0;
   int set_gamma = 0;
@@ -58,6 +56,17 @@ hydro_params get_parameters(char *infile) {
 
   int set_T0 = 0;
   int set_Tconst = 0;
+
+#ifdef RIEMANN
+  int set_Tin = 0;
+#endif
+
+  float gstar_broken;
+  float theta_broken;
+  float theta_symmetric;
+  float e_thermal_broken;
+  float e_thermal_symmetric;
+  float alpha_n;
 
   // these lengths should be more elegantly coded
   char key[100];
@@ -164,24 +173,6 @@ hydro_params get_parameters(char *infile) {
     } else if (!strcasecmp(key, "scale")) {
       p.scale = strtod(value, NULL);
       set_scale = 1;
-    } else if (!strcasecmp(key, "l_w")) {
-      p.l_w = strtod(value, NULL);
-      set_l_w = 1;
-    } else if (!strcasecmp(key, "initial")) {
-      if (!strcasecmp(value, "tanh")) {
-        p.initial = INIT_TANH;
-        set_initial = 1;
-      } else if (!strcasecmp(value, "gauss")) {
-        p.initial = INIT_GAUSS;
-        set_initial = 1;
-      } else if (!strcasecmp(value, "droplet")) {
-        p.initial = INIT_DROPLET;
-        set_initial = 1;
-      } else {
-        fprintf(stderr, "Did not set initial shape, defaulting to Gauss. \n");
-        p.initial = INIT_GAUSS;
-        set_initial = 1;
-      }
     } else if (!strcasecmp(key, "alpha")) {
       p.alpha = strtod(value, NULL);
       set_alpha = 1;
@@ -201,6 +192,12 @@ hydro_params get_parameters(char *infile) {
       p.Tconst = strtod(value, NULL);
       set_Tconst = 1;
     }
+#ifdef RIEMANN
+    else if(!strcasecmp(key,"Tin")) {
+      p.Tin = strtod(value,NULL);
+      set_Tin = 1;
+    }
+#endif
   }
 
   // Check parameters were set (in order)
@@ -261,10 +258,13 @@ hydro_params get_parameters(char *infile) {
   } else if (!set_scale) {
     fprintf(stderr, "Did not set parameter \'scale\'\n");
     exit(100);
-  } else if (!set_initial) {
-    fprintf(stderr, "Did not set parameter \'initial\'\n");
+  }
+#ifdef RIEMANN
+  else if(!set_Tin) {
+    fprintf(stderr, "Did not set parameter \'Tin\'\n");
     exit(100);
   }
+#endif
 
 #ifdef BAG
 
@@ -296,34 +296,23 @@ hydro_params get_parameters(char *infile) {
     fprintf(stderr, "phimin not set, defaulting to broken phase value. \n");
 #ifdef BAG
     p.phimin = p.phi_0;
-    if (p.l_w <= 0. || !set_l_w) {
-      fprintf(stderr, "l_w not set, defaulting to thin wall ansatz. \n");
-      p.l_w = 2. * pow(4. * p.gamma - 4. * p.alpha * p.phimin +
-                           9. / 2. * p.lambda * p.phimin * p.phimin,
-                       -1 / 2);
-    }
-
 #else
     p.phimin =
         (p.alpha * p.Tconst +
          sqrt((p.alpha * p.Tconst) * (p.alpha * p.Tconst) -
               4.0 * p.lambda * p.gamma * (p.Tconst * p.Tconst - p.T0 * p.T0))) /
         (2.0 * p.lambda);
-    if (p.l_w <= 0. || !set_l_w) {
-      fprintf(stderr, "l_w not set, defaulting to thin wall ansatz. \n");
-      p.l_w = 2. * pow(p.gamma * (1. - p.T0 * p.T0) - 2. * p.alpha * p.phimin +
-                           3. * p.lambda * p.phimin * p.phimin,
-                       -1 / 2);
-    }
 #endif // BAG
   }
-
   if (p.R_critical <= 0. || !set_R_critical) {
-    fprintf(stderr, "R_critical not set, defaulting to thin wall ansatz. \n");
+    fprintf(stderr, "R_critical not set, defaulting to gaussian ansatz. \n");
     p.R_critical = 2.0 * p.surface_tension /
                    (Vf(p, p.Tconst, 0.0) - Vf(p, p.Tconst, p.phimin));
   }
   p.R_scaled = p.scale * p.R_critical;
+
+  // Was set in main
+  p.gdeg = p.gstar*M_PI*M_PI/90.0;
 
   // Report what we found
   fprintf(stderr,
@@ -335,12 +324,31 @@ hydro_params get_parameters(char *infile) {
           "-- lineoutfile %s,\n"
           "-- Cav %g, C %g,\n"
           "-- alpha %g, gamma %g, lambda %g\n"
-          "-- T0 %g, Tconst %g\n"
-          "-- l_w %g, initial %d \n",
+          "-- T0 %g, Tconst %g, gstar %g\n",
           infile, p.dx, p.dt, p.L, p.steps, p.noise, p.timeseriesinterval,
           p.lineoutinterval, p.timeseriesfile, p.lineoutfile, p.Cav, p.C,
-          p.alpha, p.gamma, p.lambda, p.T0, p.Tconst, p.l_w, p.initial);
+          p.alpha, p.gamma, p.lambda, p.T0, p.Tconst, p.gstar);
 
   fprintf(stderr, "-- Seed set to %d\n", p.seed);
+
+  // Report thermodynamic parameters
+  theta_symmetric = Vf(p, p.Tconst, 0) - 0.25*p.Tconst*VTf(p, p.Tconst, 0);
+  theta_broken = Vf(p, p.Tconst, p.phimin) - 0.25*p.Tconst*VTf(p, p.Tconst, p.phimin);
+  e_thermal_symmetric = 3.0*p.gdeg*p.Tconst*p.Tconst*p.Tconst*p.Tconst
+              - 0.75*p.Tconst*VTf(p, p.Tconst, 0);
+  e_thermal_broken = 3.0*p.gdeg*p.Tconst*p.Tconst*p.Tconst*p.Tconst
+              - 0.75*p.Tconst*VTf(p, p.Tconst, p.phimin);
+  alpha_n = (theta_symmetric - theta_broken)/e_thermal_symmetric;
+  gstar_broken = e_thermal_broken/(M_PI*M_PI/30)/(p.Tconst*p.Tconst*p.Tconst*p.Tconst);
+  fprintf(stderr,"-- Derived parameters:\n"
+    "-- phimin %g, R_critical %g\n"
+    "-- theta_symmetric %g, theta_broken %g\n"
+    "-- thermal energy symmetric %g, thermal energy broken %g\n"
+    "-- alpha_n %g, gstar_broken %g\n",
+          p.phimin, p.R_critical,
+          theta_symmetric, theta_broken,
+          e_thermal_symmetric, e_thermal_broken,
+          alpha_n, gstar_broken);
+
   return p;
 }

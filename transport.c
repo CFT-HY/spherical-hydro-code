@@ -31,22 +31,26 @@ void donor_E(hydro_fields f, hydro_params p) {
   // see advection chapter (4) PDF included
   for (x = 1; x <= p.info_max; x++) {
     if (f.v[x] >= 0.0)
-      F[x] = f.v[x] * f.xe[x] * f.xe[x] * f.E[x];
+      F[x] = f.v[x] * SURF_FAC(f.xe[x]) * f.E[x];
     else
-      F[x] = f.v[x] * f.xe[x] * f.xe[x] * f.E[x + 1];
+      F[x] = f.v[x] * SURF_FAC(f.xe[x]) * f.E[x + 1];
   }
 
   // BC's wrap
+#ifndef PERIODIC_BC
   F[1] = 0.0;
+#endif
 
   halo_field(F, p);
 
   for (x = 1; x <= p.info_max; x++)
-    f.E[x] = f.E[x] - s * (F[x] - F[x - 1]) / (f.xc[x] * f.xc[x]);
+    f.E[x] = f.E[x] - s * (F[x] - F[x - 1]) / (SURF_FAC(f.xc[x]));
 
   // E[0] does not get updated (zone centred, formally at r=0)
   //  - implement dE/dr = 0 at origin. MBH 25.11.18
+#ifndef PERIODIC_BC
   f.E[1] = f.E[2];
+#endif
 
   halo_field(f.E, p);
 
@@ -75,9 +79,9 @@ void donor_Z(hydro_fields f, hydro_params p) {
     vc = 0.5 * (f.v[x - 1] + f.v[x]);
 
     if (vc >= 0.0)
-      F[x] = vc * f.xc[x] * f.xc[x] * f.Z[x - 1];
+      F[x] = vc * SURF_FAC(f.xc[x]) * f.Z[x - 1];
     else
-      F[x] = vc * f.xc[x] * f.xc[x] * f.Z[x];
+      F[x] = vc * SURF_FAC(f.xc[x]) * f.Z[x];
   }
 
   // ??? should have F[1] = 0 here
@@ -87,7 +91,9 @@ void donor_Z(hydro_fields f, hydro_params p) {
     f.Z[x] = f.Z[x] - s * (F[x + 1] - F[x]) / (f.xe[x] * f.xe[x]);
 
   // BC's wrap
+#ifndef PERIODIC_BC
   f.Z[1] = 0.0;
+#endif
 
   halo_field(f.E, p);
 
@@ -117,30 +123,36 @@ void van_leer_E(hydro_fields f, hydro_params p) {
       delta[x] = 0.0;
   }
 
+#ifndef PERIODIC_BC
   delta[1] = 0.0;
+#endif
 
   halo_field(delta, p);
 
   for (x = 1; x <= p.info_max; x++) {
     if (f.v[x] > 0)
-      F[x] = f.v[x] * f.xe[x] * f.xe[x] *
+      F[x] = f.v[x] * SURF_FAC(f.xe[x]) *
              (f.E[x] + 0.5 * (1.0 - f.v[x] * s) * delta[x]);
     else
-      F[x] = f.v[x] * f.xe[x] * f.xe[x] *
+      F[x] = f.v[x] * SURF_FAC(f.xe[x]) *
              (f.E[x + 1] - 0.5 * (1.0 + f.v[x] * s) * delta[x + 1]);
   }
 
+#ifndef PERIODIC_BC
   F[1] = 0.0;
+#endif
 
   halo_field(F, p);
 
   // "Advect D"
   for (x = 1; x <= p.info_max; x++)
-    f.E[x] = f.E[x] - s * (F[x] - F[x - 1]) / (f.xc[x] * f.xc[x]);
+    f.E[x] = f.E[x] - s * (F[x] - F[x - 1]) / (SURF_FAC(f.xc[x]));
 
   // E[0] does not get updated (zone centred, formally at r=0)
   //  - implement dE/dr = 0 at origin. MBH 25.11.18
+#ifndef PERIODIC_BC
   f.E[0] = f.E[1];
+#endif
 
   free(delta);
   free(F);
@@ -179,20 +191,22 @@ void van_leer_Z(hydro_fields f, hydro_params p) {
     vc = 0.5 * (f.v[x - 1] + f.v[x]);
 
     if (vc > 0)
-      F[x] = vc * f.xc[x] * f.xc[x] *
+      F[x] = vc * SURF_FAC(f.xc[x]) *
              (f.Z[x - 1] + 0.5 * (1.0 - vc * s) * delta[x - 1]);
     else
-      F[x] = vc * f.xc[x] * f.xc[x] *
+      F[x] = vc * SURF_FAC(f.xc[x]) *
              (f.Z[x + 1] - 0.5 * (1.0 + vc * s) * delta[x]);
   }
 
+#ifndef PERIODIC_BC
   F[1] = 0.0;
+#endif
 
   halo_field(F, p);
 
   // "Advect Z"
   for (x = 1; x <= p.info_max; x++)
-    f.Z[x] = f.Z[x] - s * (F[x + 1] - F[x]) / (f.xe[x] * f.xe[x]);
+    f.Z[x] = f.Z[x] - s * (F[x + 1] - F[x]) / (SURF_FAC(f.xe[x]));
 
   halo_field(f.Z, p);
 

@@ -12,9 +12,19 @@
 
 void halo_field(double *field, hydro_params p) {
   // apply boundary conditions
+#ifndef PERIODIC_BC
   field[0] = field[1];
   field[p.L + 1] = field[p.L];
+#else
+#if DIM==1
+  field[0] = field[p.L];
+  field[p.L + 1] = field[1];
+#else
+#error PERIODIC_BC allowed only for DIM=1
+#endif
+#endif
 }
+
 
 void halo_all_fields(hydro_fields f, hydro_params p) {
   halo_field(f.xe, p);

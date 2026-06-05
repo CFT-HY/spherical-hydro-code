@@ -31,8 +31,8 @@ int main(int argc, char *argv[]) {
   // with dx to avoid disaster!
   p.xxwall = -1.0 * p.dx; // must not be -.5;
 
-  // effective degrees of freedom gstar now an input parameter
-  p.gdeg = p.gstar * M_PI * M_PI / 90.0;
+  // effective degrees of freedom gstar now an input parameter - should be set in get_parameters
+  // p.gdeg = p.gstar * M_PI * M_PI / 90.0;
 
   // Some things only become defined after 0th step so set to p.L to avoid nan's
   p.info_max = p.L;
@@ -42,7 +42,7 @@ int main(int argc, char *argv[]) {
   double t = 0.0;
 
   // space iterate
-  //  int x;
+  int x;
 
   hydro_fields f;
 
@@ -57,21 +57,12 @@ int main(int argc, char *argv[]) {
   fprintf(stderr, "- Zeroed fields.\n");
 
   // initial conditions
-  if (p.initial == INIT_TANH) {
-    create_tanh_bubble(f, p);
-  } else if (p.initial == INIT_GAUSS) {
-    create_gaussian_bubble(f, p);
-  }
-  // adding in the droplet
-  else if (p.initial == INIT_DROPLET) {
-    create_tanh_droplet(f, p);
-  }
-  // this should never happen, but just in case:
-  else {
-    fprintf(stderr, "Error: Did not set initial shape. \n");
-    exit(2);
-  }
+#ifndef RIEMANN
+  create_gaussian_bubble(f, p);
   // create_fluid_blob(f,p);
+#else
+  create_riemann(f, p);
+#endif
 
   halo_all_fields(f, p);
 
@@ -108,7 +99,8 @@ int main(int argc, char *argv[]) {
   // Print headers for the data, positioning fine-tuned s.t. \t = 4
   fprintf(fp_timeseries,
           "step\ttime\t    \ttotal energy\twallpos \tgamma_max \ts_max "
-          "\t\tT_min \t\twallpos/time\tgradient energy kinetic energy\n");
+          //"\t\tT_min \t\twallpos/time\tgradient energy kinetic energy\n");
+	  "\t\tT_min \t\twallpos/time\trest energy\tkinetic energy\n");
 
   FILE *fp_lineout;
 
@@ -182,7 +174,8 @@ int main(int argc, char *argv[]) {
               "%04d\t%6lf\t%6lf\t%6lf\t%6lf\t%6lf\t%6lf\t%6lf\t%6g\t%6g\n",
               step, t, total_energy(f, p), wallpos(f, p), get_gamma_max(f, p),
               get_s_max(f, p), get_T_min(f, p), wallpos(f, p) / t,
-              gradient_energy(f, p), kinetic_energy(f, p));
+              //gradient_energy(f, p), 
+              rest_energy(f, p), kinetic_energy(f, p));
       fflush(fp_timeseries);
     }
     fprintf(stderr, "step=%d: ", step);

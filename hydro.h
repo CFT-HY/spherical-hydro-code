@@ -15,16 +15,6 @@
 #include <gsl/gsl_rng.h>
 #include <gsl/gsl_randist.h>
 
-/** Uses the gaussian bubble profile, from initial.c.
- */
-#define INIT_GAUSS 1
-/** Uses the tanh-shaped bubble profile, from initial.c.
- */
-#define INIT_TANH 2
-/** Instead of a bubble creates a droplet, as defined in initial.c.
- */
-#define INIT_DROPLET 3
-
 /** Struct containing parameters that are not changed during the
  * simulation.
  *
@@ -32,6 +22,34 @@
  * - physics (supplied and derived quantities)
  * - lattice geometry
  */
+
+#ifndef DIM
+#define DIM 3
+#endif
+
+#ifndef SURF_FAC
+#if DIM==1
+#define SURF_FAC(x) 1.0
+#elif DIM==2
+#define SURF_FAC(x) x
+#elif DIM==3
+#define SURF_FAC(x) (x*x)
+#else
+#error DIM must be 1, 2, or 3
+#endif
+#endif
+
+#ifndef VOL_FAC
+#if DIM==1
+#define VOL_FAC(x) x
+#elif DIM==2
+#define VOL_FAC(x) (x*x)
+#elif DIM==3
+#define VOL_FAC(x) (x*x*x)
+#else
+#error DIM must be 1, 2, or 3
+#endif
+#endif
 
 typedef struct {
   /** Lattice spacing.
@@ -126,17 +144,6 @@ typedef struct {
    */
   double scale;
 
-  /** Wall width, \f$ l_w(T) = frac{2}{\sqrt{V''(\phi_b)}}\f$,
-   * evaluated at $T = T_c = 1$.
-   *
-   * NB this only relates to the initial conditions!
-   */
-  double l_w;
-
-  /** Sets the initial bubble either to Gaussian or tanh-profile.
-   */
-  int initial;
-
   double xxwall;
 
   /** Cubic potential parameter \f$ A \f$.
@@ -155,6 +162,12 @@ typedef struct {
    *  simulation.
    */
   double Tconst;
+
+#ifdef RIEMANN
+  /** Interior temperature of heated region
+   */
+  double Tin;
+#endif
 
   /** Potential parameter \f$ T_0 \f$ which corresponds to the
    *  temperature at which the transition is no longer first order.
@@ -295,6 +308,7 @@ void Vdpot(hydro_params p, double *T, double *phi, double *Vprecalc);
 double total_energy(hydro_fields f, hydro_params p);
 double gradient_energy(hydro_fields f, hydro_params p);
 double kinetic_energy(hydro_fields f, hydro_params p);
+double rest_energy(hydro_fields f, hydro_params p);
 
 void dump_energy(hydro_fields f, hydro_params p);
 
@@ -315,9 +329,8 @@ void van_leer_Z(hydro_fields f, hydro_params p);
 void create_1D_bubble(hydro_fields f, hydro_params p);
 double psibar(double x, double lbar);
 void create_gaussian_bubble(hydro_fields f, hydro_params p);
-void create_tanh_bubble(hydro_fields f, hydro_params p);
-void create_tanh_droplet(hydro_fields f, hydro_params p);
 void create_fluid_blob(hydro_fields f, hydro_params p);
+void create_riemann(hydro_fields f, hydro_params p);
 
 // output.c
 
