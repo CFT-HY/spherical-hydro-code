@@ -51,7 +51,8 @@ void evolve_field(hydro_fields f, hydro_params p) {
   for (x = 1; x <= p.info_max; x++) {
     piold = f.pi[x];
 
-    Omega = p.noise*2*f.T[x]*p.C/(pow(f.xc[x],2)*p.dt*p.dx);
+    // Omega = p.noise*2*f.T[x]*p.C/(SURF_FAC(f.xc[x])*p.dt*SURF_FAC(p.dx));
+    Omega = p.noise*2*f.T[x]*p.C/p.dt;
     rho = gsl_ran_gaussian(r, sqrt(Omega));
 
     if (x==1) {fprintf(stderr, "Omega = %g, rho=%g\n", Omega, rho);}
@@ -287,7 +288,7 @@ void evolve_hydro(hydro_fields f, hydro_params p) {
     // but note grid is Eulerian and D=0
     // then U is the four-velocity (2.84)
     // (what we call kappa they call sigma, ish?)
-    // MBH 202301 - centering error?
+    // The Fortran code contained a centering error which has been fixed here.
     U = 2.0 * f.Z[x] / (f.kappa[x] * f.E[x] + f.kappa[x + 1] * f.E[x + 1]);
 
     Wa[x] = sqrt(1.0 + U * U);

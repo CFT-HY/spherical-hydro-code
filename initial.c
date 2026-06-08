@@ -70,8 +70,8 @@ void create_gaussian_bubble(hydro_fields f, hydro_params p) {
                               (p.R_scaled * p.R_scaled));
 
 #ifdef PERIODIC_BC
-    f.phi[x] += p.phimin*exp(-1.0*(f.xc[x] + p.xxwall - (p.L + 0.5)*p.dx)
-      *(f.xc[x] + p.xxwall - (p.L + 0.5)*p.dx)
+    f.phi[x] += p.phimin*exp(-1.0*(f.xc[x] + p.xxwall - (p.L - 0.5)*p.dx)
+      *(f.xc[x] + p.xxwall - (p.L - 0.5)*p.dx)
       /2.0/(p.R_scaled*p.R_scaled) );
 #endif
 
@@ -153,7 +153,7 @@ void create_riemann(hydro_fields f, hydro_params p) {
       }
 
 #ifdef PERIODIC_BC
-      if (f.xc[x] > -p.R_critical + (p.L + 0.5)*p.dx) {
+      if (f.xc[x] > -p.R_critical + (p.L - 0.5)*p.dx) {
         f.T[x] = p.Tin;
       }
 #endif
