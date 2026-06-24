@@ -51,9 +51,20 @@ void evolve_field(hydro_fields f, hydro_params p) {
   for (x = 1; x <= p.info_max; x++) {
     piold = f.pi[x];
 
-    // Omega = p.noise*2*f.T[x]*p.C/(SURF_FAC(f.xc[x])*p.dt*SURF_FAC(p.dx));
-    Omega = p.noise*2*f.T[x]*p.C/p.dt;
+#ifndef PERIODIC_BC
+    if (x==1) {
+	Omega = 0;
+	rho = 0;
+    } else {
+	Omega = p.noise*2*f.T[x]*p.C/((SURF_FAC(f.xc[x]))*p.dx*p.dt);
+	rho = gsl_ran_gaussian(r, sqrt(Omega));
+    }
+#else
+    Omega = p.noise*2*f.T[x]*p.C/((SURF_FAC(f.xc[x]))*p.dx*p.dt);
     rho = gsl_ran_gaussian(r, sqrt(Omega));
+#endif
+
+//    rho = gsl_ran_gaussian(r, sqrt(Omega));
 
     if (x==1) {fprintf(stderr, "Omega = %g, rho=%g\n", Omega, rho);}
 
