@@ -88,14 +88,14 @@ void donor_Z(hydro_fields f, hydro_params p) {
   halo_field(F, p);
 
   for (x = 1; x <= p.info_max; x++)
-    f.Z[x] = f.Z[x] - s * (F[x + 1] - F[x]) / (f.xe[x] * f.xe[x]);
+    f.Z[x] = f.Z[x] - s * (F[x + 1] - F[x]) / (SURF_FAC(f.xe[x]));
 
   // BC's wrap
 #ifndef PERIODIC_BC
   f.Z[1] = 0.0;
 #endif
 
-  halo_field(f.E, p);
+  halo_field(f.Z, p);
 
   free(F);
 }

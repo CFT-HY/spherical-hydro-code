@@ -153,8 +153,9 @@ int main(int argc, char *argv[]) {
     // Do the hydro bits
     evolve_hydro(f, p);
 
-    // Solve for T
+    // Solve for T (note there is a previous call to find_Ta inside eq_of_state())
     find_Ta(f, p);
+
 #endif // !SCALAR
 
     t += p.dt;
