@@ -404,7 +404,7 @@ void evolve_hydro(hydro_fields f, hydro_params p) {
     // s*(f.kappa[x] - 1.0)*p.dt/f.W[x];
     s = (SURF_FAC(f.xe[x]) * f.v[x] - SURF_FAC(f.xe[x - 1]) * f.v[x - 1]) /
         (SURF_FAC(f.xc[x]) * p.dx);
-    s = s * (f.kappa[x] - 1.0) * p.dt;
+    s = s * (f.kappa[x] - 1.0) * p.dt/f.W[x];
     f.E[x] = f.E[x] * exp(-s);
   }
 
