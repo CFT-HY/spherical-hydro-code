@@ -309,10 +309,6 @@ void evolve_hydro(hydro_fields f, hydro_params p) {
 
     Wold[x] = f.W[x];
 
-    // body-centred gamma factor, W&M eq 2.88.
-    f.W[x] = sqrt(1 + 0.5 * (U * U + Um * Um));
-
-    Um = U;
   }
 
   // Boundary conditions require this, if we don't do "wrap"
@@ -325,6 +321,18 @@ void evolve_hydro(hydro_fields f, hydro_params p) {
   halo_field(f.v, p);
   halo_field(Wold, p);
   halo_field(Wa, p);
+
+
+
+  // This has to be a separate loop since W is body-centred, and the zone edge values of Wa and v need to be haloed.
+  for (x = 1; x <= p.info_max; x++) {
+
+    // body-centred gamma factor, W&M eq 2.88.
+    f.W[x] = sqrt(1 + 0.5 * (Wa[x]*f.v[x] *Wa[x]*f.v[x] + Wa[x-1]*f.v[x-1] *Wa[x-1]*f.v[x-1]));
+
+  }
+
+
   halo_field(f.W, p);
 
   // Original comment: "Obtain boost factor W and pressure work on boost"
