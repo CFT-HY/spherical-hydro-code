@@ -76,6 +76,7 @@ void find_Ta(hydro_fields f, hydro_params p) {
               "Tfix -ve at (%d) \n"
               "Tfix = %f \n W = %f \n phi = %f \n E=%f \n",
               x, Tfix, f.W[x], f.phi[x], f.E[x]);
+      exit(1);
     }
 
     f.T[x] = pow(Tfix, 0.25);
