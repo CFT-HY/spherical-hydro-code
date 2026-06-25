@@ -4,6 +4,10 @@
  */
 #include "hydro.h"
 
+#if DIM==1 && defined(PERIODIC_BC)
+#warning energy.c contains volume factors that do not respect PBC's!!!
+#endif
+
 /** Compute the total internal energy density of the system.
  *
  * Total (field+fluid) energy. Borrowed directly from the
