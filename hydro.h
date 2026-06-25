@@ -293,6 +293,8 @@ void free_fields(hydro_fields *f);
 void evolve_backstep(hydro_fields f, hydro_params p);
 void evolve_field(hydro_fields f, hydro_params p);
 void evolve_hydro(hydro_fields f, hydro_params p);
+void evolve_hydro_classic(hydro_fields f, hydro_params p);
+
 
 // potential.c
 
