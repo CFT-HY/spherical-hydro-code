@@ -5,7 +5,7 @@
 #include "hydro.h"
 
 #if DIM==1 && defined(PERIODIC_BC)
-#warning energy.c contains volume factors that do not respect PBC's!!!
+#warning "energy.c contains volume factors that do not respect PBC's!!! Simulation performed with vol = dx."
 #endif
 
 /** Compute the total internal energy density of the system.
@@ -27,8 +27,11 @@ double total_energy(hydro_fields f, hydro_params p) {
   double grdphi = 0.0;
 
   for (x = 1; x <= p.L; x++) {
-    // vol = f.xe[x] * f.xe[x] * f.xe[x] - f.xe[x - 1] * f.xe[x - 1] * f.xe[x - 1];
+#ifdef PERIODIC_BC
+    vol = p.dx;
+#else
     vol = VOL_FAC(f.xe[x]) - VOL_FAC(f.xe[x-1]);
+#endif
 
     // rest energy
     restE += f.E[x] / f.W[x] * vol;
@@ -45,7 +48,6 @@ double total_energy(hydro_fields f, hydro_params p) {
   }
 
   // Cast here
-  // vol = (double)(f.xe[p.L] * f.xe[p.L] * f.xe[p.L]);
   vol = (double)(VOL_FAC(f.xe[p.L]));
 
   Etot = (restE + kinE + kinphi + grdphi);
@@ -64,9 +66,11 @@ double rest_energy(hydro_fields f, hydro_params p) {
   double restE = 0.0;
 
   for(x = 1; x <= p.L; x++) {
-/*    vol = f.xe[x]*f.xe[x]*f.xe[x]
-      - f.xe[x-1]*f.xe[x-1]*f.xe[x-1]; */
+#ifdef PERIODIC_BC
+    vol = p.dx;
+#else
     vol = VOL_FAC(f.xe[x]) - VOL_FAC(f.xe[x-1]);
+#endif
 
     // rest energy
     restE += f.E[x]/f.W[x]*vol;
@@ -100,8 +104,11 @@ double kinetic_energy(hydro_fields f, hydro_params p) {
   double grdphi = 0.0;
 
   for (x = 1; x <= p.L; x++) {
-    // vol = f.xe[x] * f.xe[x] * f.xe[x] - f.xe[x - 1] * f.xe[x - 1] * f.xe[x - 1];
+#ifdef PERIODIC_BC
+    vol = p.dx;
+#else
     vol = VOL_FAC(f.xe[x]) - VOL_FAC(f.xe[x-1]);
+#endif
 
     // rest energy
     restE += f.E[x] / f.W[x] * vol;
@@ -118,7 +125,6 @@ double kinetic_energy(hydro_fields f, hydro_params p) {
   }
 
   // Cast here
-  // vol = (double)(f.xe[p.L] * f.xe[p.L] * f.xe[p.L]);
   vol = (double)(VOL_FAC(f.xe[p.L]));
 
   Etot = (restE + kinE + kinphi + grdphi);
@@ -145,7 +151,11 @@ double gradient_energy(hydro_fields f, hydro_params p) {
 
   for (x = 1; x <= p.L; x++) {
     // vol = f.xe[x] * f.xe[x] * f.xe[x] - f.xe[x - 1] * f.xe[x - 1] * f.xe[x - 1];
+#ifdef PERIODIC_BC
+    vol = p.dx;
+#else
     vol = VOL_FAC(f.xe[x]) - VOL_FAC(f.xe[x-1]);
+#endif
 
     // rest energy
     restE += f.E[x] / f.W[x] * vol;
@@ -194,8 +204,11 @@ void dump_energy(hydro_fields f, hydro_params p) {
   double grdphi = 0.0;
 
   for (x = 1; x <= p.L; x++) {
-    //vol = f.xe[x] * f.xe[x] * f.xe[x] - f.xe[x - 1] * f.xe[x - 1] * f.xe[x - 1];
+#ifdef PERIODIC_BC
+    vol = p.dx;
+#else
     vol = VOL_FAC(f.xe[x]) - VOL_FAC(f.xe[x-1]);
+#endif
 
     // rest energy
     restE = f.E[x] / f.W[x] * vol;
