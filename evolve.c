@@ -309,10 +309,6 @@ void evolve_hydro(hydro_fields f, hydro_params p) {
 
     Wold[x] = f.W[x];
 
-    // body-centred gamma factor, W&M eq 2.88.
-    f.W[x] = sqrt(1 + 0.5 * (U * U + Um * Um));
-
-    Um = U;
   }
 
   // Boundary conditions require this, if we don't do "wrap"
@@ -325,6 +321,18 @@ void evolve_hydro(hydro_fields f, hydro_params p) {
   halo_field(f.v, p);
   halo_field(Wold, p);
   halo_field(Wa, p);
+
+
+
+  // This has to be a separate loop since W is body-centred, and the zone edge values of Wa and v need to be haloed.
+  for (x = 1; x <= p.info_max; x++) {
+
+    // body-centred gamma factor, W&M eq 2.88.
+    f.W[x] = sqrt(1 + 0.5 * (Wa[x]*f.v[x] *Wa[x]*f.v[x] + Wa[x-1]*f.v[x-1] *Wa[x-1]*f.v[x-1]));
+
+  }
+
+
   halo_field(f.W, p);
 
   // Original comment: "Obtain boost factor W and pressure work on boost"
@@ -429,5 +437,213 @@ void evolve_hydro(hydro_fields f, hydro_params p) {
   free(phimid);
   free(Wv);
   free(Wa);
+  free(Q);
+}
+
+
+// 'old' version of evolve_hydro() for regression testing and posterity
+void evolve_hydro_classic(hydro_fields f, hydro_params p) {
+
+  int x;
+
+  double *Vdmid = (double *)malloc((p.L+2) * sizeof(double));
+  double *Wold = (double *)malloc((p.L+2) * sizeof(double));
+
+  double *phiav = (double *)malloc((p.L+2) * sizeof(double));
+  double *dxphi = (double *)malloc((p.L+2) * sizeof(double));
+  double *phimid = (double *)malloc((p.L+2) * sizeof(double));
+
+  double *Wv = (double *)malloc((p.L+2) * sizeof(double));
+
+  double *Q = (double *)malloc((p.L+2) * sizeof(double));
+
+  double gpi, dv, U, inner, s;
+
+  // phi lives inside zones, Z lives on zone boundaries
+  // phi is half a timestep ahead of Z (being zonal)
+  // therefore the phi that Z sees is phiav, and the gradient of phi is dxphi
+  for (x = 1; x <= p.info_max; x++) {
+    dxphi[x] =
+        0.5 * (f.phiold[x + 1] + f.phi[x + 1] - f.phiold[x] - f.phi[x]) / p.dx;
+    phiav[x] = 0.5 * (f.phiold[x] + f.phi[x]);
+    phimid[x] =
+        0.25 * (f.phiold[x + 1] + f.phi[x + 1] + f.phiold[x] + f.phi[x]);
+  }
+
+  // Reflective BC's wrap
+#ifndef PERIODIC_BC
+  dxphi[1] = 0.0;
+#endif
+
+  halo_field(dxphi, p);
+  halo_field(phiav, p);
+  halo_field(phimid, p);
+
+  // Precompute potential on TIMESLICE
+  Vdpot(p, f.T, phiav, Vdmid);
+
+  halo_field(Vdmid, p);
+
+  // Field-fluid interaction and artificial viscosity for 'E'
+  for (x = 1; x <= p.info_max; x++) {
+
+#ifdef DIMENSIONLESS
+    // evolve Z (eq 10 of 9512202)
+    f.Z[x] = f.Z[x] -
+             p.dt * 0.5 *
+                 ((p.C * phimid[x] * phimid[x] / f.T[x]) *
+                      (f.W[x] + f.W[x + 1]) // eta times boundary centred gamma
+                      * (0.5 * (f.pi[x] + f.pi[x + 1]) +
+                         f.v[x] * dxphi[x]) // boundary centred pi, v*grad(phi)
+                  + (Vdmid[x] + Vdmid[x + 1])) *
+                 dxphi[x];
+    //  SPAT'Y recentred potential times grad(phi)
+#else
+    // evolve Z (eq 10 of 9512202)
+    f.Z[x] =
+        f.Z[x] -
+        p.dt * 0.5 *
+            (p.C * (f.W[x] + f.W[x + 1]) // eta times boundary centred gamma
+                 * (0.5 * (f.pi[x] + f.pi[x + 1]) +
+                    f.v[x] * dxphi[x]) // boundary centred pi, v*grad(phi)
+             + (Vdmid[x] + Vdmid[x + 1])) *
+            dxphi[x];
+    //  SPAT'Y recentred potential times grad(phi)
+#endif
+
+    // zone centred gamma times (already zone centred) pi
+    // plus v*grad(phi) which is all zone centred
+    gpi = f.W[x] *
+          (f.pi[x] + 0.5 * (f.v[x - 1] * dxphi[x - 1] + f.v[x] * dxphi[x]));
+    // in above, could change x-1 to x+1 from fortran
+    // for both v and dxphi
+
+#ifdef DIMENSIONLESS
+    // evolve E (eq 9 of 9512202)
+    f.E[x] = f.E[x] + p.dt * ((p.C * phiav[x] * phiav[x] / f.T[x]) * gpi * gpi +
+                              gpi * Vdmid[x]);
+    // first term is coupling to scalar field, second is potential
+#else
+    // evolve E (eq 9 of 9512202)
+    f.E[x] = f.E[x] + p.dt * (p.C * gpi * gpi + gpi * Vdmid[x]);
+    // first term is coupling to scalar field, second is potential
+#endif
+
+    dv = f.v[x] - f.v[x - 1];
+
+    // D term deleted in the following four lines
+    if (dv < 0)
+      Q[x] = p.Cav * f.E[x] * dv * dv;
+    else
+      Q[x] = 0.0;
+
+    // Artificial viscosity term
+    f.E[x] = f.E[x] - p.dt * Q[x] * f.W[x] * dv / p.dx;
+  }
+
+  halo_field(f.Z, p);
+  halo_field(f.E, p);
+  halo_field(Q, p);
+
+
+  // Pressure acceleration (and artificial viscosity for 'Z')
+  // W&M sec 2.4.12
+  for (x = 1; x <= p.info_max; x++) {
+
+    // Q term related to artificial viscosity; otherwise W&M eq (2.103)
+    f.Z[x] = f.Z[x] - p.dt * (f.p[x + 1] - f.p[x] + Q[x + 1] - Q[x]) / p.dx;
+
+    // update velocity v; denominator is W&M eq (2.85)
+    // but note grid is Eulerian and D=0
+    // then U is the four-velocity (2.84)
+    // (what we call kappa they call sigma, ish?)
+    // MBH 202301 - centering error?
+    //    U = 2.0*f.Z[x] / (f.kappa[x]*(f.E[x] + f.E[x+1]) );
+    U = 2.0 * f.Z[x] / (f.kappa[x] * f.E[x] + f.kappa[x + 1] * f.E[x + 1]);
+
+    // three velocity
+    f.v[x] = U / sqrt(1.0 + U * U);
+  }
+
+  // Boundary conditions require this, if we don't do "wrap"
+#ifndef PERIODIC_BC
+  f.Z[1] = 0.0;
+  f.v[1] = 0.0;
+#endif
+
+  halo_field(f.Z, p);
+  halo_field(f.v, p);
+
+  // Original comment: "Obtain boost factor W and pressure work on boost"
+  for (x = 1; x <= p.info_max; x++) {
+    Wold[x] = f.W[x];
+
+    // Calculate new zone-centred boost factor
+    // this is just a repeat of what we did above...
+    inner = (0.5 * (f.Z[x - 1] + f.Z[x])) / (f.kappa[x] * f.E[x]);
+
+    // inner*inner should equal U^2 + U[x-1]^2
+    // to give the zone centred gamma factor
+    // instead this uses the arithmetic mean (cf W&M eq 2.88)
+    f.W[x] = sqrt(1.0 + inner * inner);
+
+    // This is W&M eq (2.89), poor man's way of doing the power
+    s = (f.kappa[x] - 1) * (f.W[x] - Wold[x]) / (f.W[x] + Wold[x]);
+    // sort of E*exp(-2.0*s)
+    f.E[x] = f.E[x] * (1 - s) / (1 + s);
+  }
+
+  halo_field(f.W, p);
+  halo_field(f.E, p);
+
+  // Pressure work on divergence
+  // Original comment: "Like CW, use time-averaged  W,  but new  v."
+  for (x = 1; x <= p.info_max; x++) {
+
+    // Velocity times area (boundary coord squared)
+    // times poor man's volume gamma
+    Wv[x] = f.v[x] * SURF_FAC(f.xe[x]) * (f.W[x] + f.W[x + 1]) / 2.0;
+    // this is W*V, we calculate
+
+    // previously (why Wold is here, no idea):
+    //      *(Wold[x] + W[x] + W[x+1] + W[x+1])/4.0;
+  }
+
+  // Reflective BC's wrap
+#ifndef PERIODIC_BC
+  Wv[1] = 0.0;
+#endif
+
+  halo_field(Wv, p);
+
+  // (grad w)/dx
+  for (x = 1; x <= p.info_max; x++) {
+
+    // W&M (2.92) and (2.93) combined: divergence
+    s = (Wv[x] - Wv[x - 1]) / p.dx;
+    // divide by zone volume times zone centred boost (previously W[x] +
+    // Wold[x], not sure why)
+    s = s / (SURF_FAC(f.xc[x]));
+
+    // by this stage s should have contributions from inside (2.91) and (2.93)
+    // here we do the kappa multiplication and divide by 2 in preparation for
+    // the poor man's exponential we also divide by the common zone centred
+    // gamma factor
+    s = s * (f.kappa[x] - 1.0) * p.dt / (2.0 * f.W[x]);
+
+    // smells like W&M eq (2.93)
+    // similar to E*exp(-2.0*s);
+    f.E[x] = f.E[x] * (1 - s) / (1 + s);
+  }
+
+  halo_field(f.E, p);
+
+  // Clean up memory. Surely we don't need all these temporary arrays?
+  free(Vdmid);
+  free(Wold);
+  free(phiav);
+  free(dxphi);
+  free(phimid);
+  free(Wv);
   free(Q);
 }
