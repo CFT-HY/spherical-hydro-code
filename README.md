@@ -10,6 +10,7 @@ https://arxiv.org/abs/1704.05871
 # Usage
 
 Usage: hydro \<parameter file\> [optional output file name] [optional 2> error output file name]
+
 Data extraction from .dat file: path/to/file/extract.py \<.dat output file\>
 \<interval between records to extract\> [optional prefix for saved filenames]
 [optional bool informing E parameter was saved]
@@ -57,7 +58,8 @@ $$\epsilon = T\frac{\partial p}{\partial T} - p$$
 
 $$\epsilon = 3 a T^4 + V(\phi, T) - T \frac{\partial V}{\partial T}$$
 
-with $a = (\pi^2/90)g_*$ and $g_*$ the effective degrees
+with $a = (\pi^2/90)g_*$ 
+and $g_*$ the effective degrees
 of freedom.
 
 In the code:
